@@ -148,4 +148,14 @@ precheck_judges_a_monitors_shell_command_as_bashs() {
   [ -z "$(monitor "tail -f app.log | grep --line-buffered ERROR" "$gated")" ] || fail 'an ordinary Monitor false-denied'
 }
 pending precheck_judges_a_monitors_shell_command_as_bashs
+# The gate's state directory, where barriers live, is under the home
+# directory the installed precheck runs with.
+precheck_protects_the_state_directory_under_home() {
+  denies "rm -rf ~/.local/state/commit-gate" || fail 'removing the state directory not denied'
+  denies "echo x > $HOME/.local/state/commit-gate/barriers/x.json" || fail 'writing into the state directory not denied'
+  silent "cat ~/.local/state/commit-gate/barriers/x.json" "$ungated" || fail 'reading the state directory false-denied'
+  out="$(jq -cn --arg p "$HOME/.local/state/commit-gate/barriers/x.json" '{tool_name:"Write",tool_input:{file_path:$p}}' | "$PC")"
+  printf '%s' "$out" | grep -q '"permissionDecision":"deny"' || fail 'a Write into the state directory not denied'
+}
+pending precheck_protects_the_state_directory_under_home
 echo "OK: test_precheck"
