@@ -58,7 +58,6 @@ func edited(t *testing.T, files map[string]string) string {
 }
 
 func TestTheSourcesAreTheInstructionsAndTheListedRules(t *testing.T) {
-	pending(t)
 	s := load(t, rulesRepo(t, nil), staged(t, edited(t, nil)))
 	if !strings.Contains(s.Instructions, "Review the code.") {
 		t.Errorf("instructions %q", s.Instructions)
@@ -76,7 +75,6 @@ func TestTheSourcesAreTheInstructionsAndTheListedRules(t *testing.T) {
 }
 
 func TestOnlyCommittedRulesAreSources(t *testing.T) {
-	pending(t)
 	rules := rulesRepo(t, nil)
 	write(t, rules, map[string]string{"style.md": "Staged, not committed.\n"})
 	if err := os.WriteFile(filepath.Join(rules, "profile.md"), []byte("gone\n"), 0o644); err != nil {
@@ -89,7 +87,6 @@ func TestOnlyCommittedRulesAreSources(t *testing.T) {
 }
 
 func TestTheRulesRepositoryIsReviewedByItsOwnRules(t *testing.T) {
-	pending(t)
 	rules := rulesRepo(t, nil)
 	write(t, rules, map[string]string{"f": "edit\n"})
 	link := filepath.Join(t.TempDir(), "knowledge") // reached by another path
@@ -108,7 +105,6 @@ func TestTheRulesRepositoryIsReviewedByItsOwnRules(t *testing.T) {
 }
 
 func TestTheModelIsTheOneTheChangeLeaves(t *testing.T) {
-	pending(t)
 	rules := rulesRepo(t, nil)
 	d := edited(t, map[string]string{"DESIGN.md": "# D\n\n## Model\nOld model.\n\n## Tests\nNot model.\n"})
 	if m := load(t, rules, staged(t, d)).Model; !strings.Contains(m, "Old model.") || strings.Contains(m, "Not model.") {
@@ -124,7 +120,6 @@ func TestTheModelIsTheOneTheChangeLeaves(t *testing.T) {
 }
 
 func TestAMissingSourceIsNamed(t *testing.T) {
-	pending(t)
 	c := staged(t, edited(t, nil))
 	for _, m := range []struct{ what, rules, want string }{
 		{"the repository", filepath.Join(t.TempDir(), "none"), "none"},
@@ -142,7 +137,6 @@ func TestAMissingSourceIsNamed(t *testing.T) {
 }
 
 func TestTheSourcesAreIdentifiedByTheirText(t *testing.T) {
-	pending(t)
 	rules, d := rulesRepo(t, nil), edited(t, map[string]string{"DESIGN.md": "## Model\nM.\n"})
 	first := load(t, rules, staged(t, d)).Identity()
 	if first == "" {
@@ -166,7 +160,6 @@ func TestTheSourcesAreIdentifiedByTheirText(t *testing.T) {
 }
 
 func TestAHashLineInACodeFenceIsNoHeading(t *testing.T) {
-	pending(t)
 	rules := rulesRepo(t, map[string]string{"profile.md": "## Design\n```sh\n# a comment\n```\nAfter the fence.\n\n## Voice\nTerse.\n"})
 	s := load(t, rules, staged(t, edited(t, nil)))
 	if len(s.Rules) != 2 || !strings.Contains(s.Rules[0].Text, "After the fence.") || strings.Contains(s.Rules[0].Text, "Terse.") {

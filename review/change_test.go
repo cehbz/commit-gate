@@ -10,7 +10,6 @@ import (
 )
 
 func TestTheSameDifferenceOnAnotherParentIsTheSameChange(t *testing.T) {
-	pending(t)
 	d := repo(t, map[string]string{"f": lines(40, nil), "other": "a\n"})
 	write(t, d, map[string]string{"f": lines(40, map[int]string{30: "changed"})})
 	before := identity(t, staged(t, d))
@@ -27,7 +26,6 @@ func TestTheSameDifferenceOnAnotherParentIsTheSameChange(t *testing.T) {
 }
 
 func TestADifferentDifferenceIsAnotherChange(t *testing.T) {
-	pending(t)
 	d := repo(t, map[string]string{"f": "one\ntwo\n"})
 	seen := map[string]string{}
 	for _, c := range []struct {
@@ -59,7 +57,6 @@ func TestADifferentDifferenceIsAnotherChange(t *testing.T) {
 }
 
 func TestAnEmptyChangeHasNoIdentity(t *testing.T) {
-	pending(t)
 	d := repo(t, map[string]string{"f": "one\n"})
 	if id := identity(t, staged(t, d)); id != "" {
 		t.Fatalf("nothing staged: identity %q, want none", id)
@@ -71,7 +68,6 @@ func TestAnEmptyChangeHasNoIdentity(t *testing.T) {
 }
 
 func TestTheFirstCommitsChangeIsItsWholeTree(t *testing.T) {
-	pending(t)
 	d := t.TempDir()
 	git(t, d, "init", "-q")
 	write(t, d, map[string]string{"f": "first\n"})
@@ -82,7 +78,6 @@ func TestTheFirstCommitsChangeIsItsWholeTree(t *testing.T) {
 }
 
 func TestAChangeIsWhatIsStagedNotTheWorkingTree(t *testing.T) {
-	pending(t)
 	d := repo(t, map[string]string{"f": "one\n"})
 	write(t, d, map[string]string{"f": "staged\n"})
 	if err := os.WriteFile(filepath.Join(d, "f"), []byte("unstaged\n"), 0o644); err != nil {
@@ -95,7 +90,6 @@ func TestAChangeIsWhatIsStagedNotTheWorkingTree(t *testing.T) {
 }
 
 func TestAChangeBetweenTwoNamedTreesIsTheOneTheirCommitMakes(t *testing.T) {
-	pending(t)
 	d := repo(t, map[string]string{"f": "one\n"})
 	write(t, d, map[string]string{"f": "two\n"})
 	want := identity(t, staged(t, d))
@@ -116,7 +110,6 @@ func TestAChangeBetweenTwoNamedTreesIsTheOneTheirCommitMakes(t *testing.T) {
 }
 
 func TestTheDiffCarriesTenLinesOfContext(t *testing.T) {
-	pending(t)
 	d := repo(t, map[string]string{"f": lines(60, nil)})
 	write(t, d, map[string]string{"f": lines(60, map[int]string{30: "changed"})})
 	diff, err := staged(t, d).Diff()
@@ -128,7 +121,6 @@ func TestTheDiffCarriesTenLinesOfContext(t *testing.T) {
 
 // The user's git settings shape the diffs they read, not the change.
 func TestTheUsersDiffSettingsDoNotAlterAChange(t *testing.T) {
-	pending(t)
 	blank := map[int]string{29: ""}
 	d := repo(t, map[string]string{"f": lines(60, blank), "g": "x\n"})
 	blank[30] = "changed"
@@ -156,7 +148,6 @@ func TestTheUsersDiffSettingsDoNotAlterAChange(t *testing.T) {
 // .gitmodules can tell git to leave a submodule out of its diffs; a commit
 // moves it all the same.
 func TestAMovedSubmoduleIsAChangeThoughItsDiffsAreIgnored(t *testing.T) {
-	pending(t)
 	d := repo(t, map[string]string{".gitmodules": "[submodule \"sub\"]\n\tpath = sub\n\turl = ./sub\n\tignore = all\n"})
 	at := func(commit string) { git(t, d, "update-index", "--add", "--cacheinfo", "160000,"+commit+",sub") }
 	from, to := strings.Repeat("1", 40), strings.Repeat("2", 40)
