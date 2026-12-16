@@ -67,7 +67,9 @@ func Postcheck(r ToolResult, s Store, now time.Time) (Outcome, error) {
 	var watchErr error
 	if loginCommand && r.BackgroundPath != "" {
 		w := Watch{Path: r.BackgroundPath, Command: r.Command}
-		if watchErr = s.Watch(r.Session, w); watchErr == nil {
+		if err := s.Watch(r.Session, w); err != nil {
+			watchErr = fmt.Errorf("the background output %s of `%s` could not be recorded as watched: %w", w.Path, w.Command, err)
+		} else {
 			o.Watched = &w
 		}
 	}
@@ -92,7 +94,7 @@ func (s Store) watchRead(r ToolResult) (Watch, bool, error) {
 // user.
 func (o Outcome) raise(s Store, session string, b Barrier) (Outcome, error) {
 	if err := s.Raise(session, b); err != nil {
-		return o, err
+		return o, fmt.Errorf("`%s` failed to authenticate: %s; session %s's barrier could not be recorded: %w", b.Command, b.Failure, session, err)
 	}
 	o.Raised = &b
 	o.Model = fmt.Sprintf(modelMessage, b.Command, b.Failure, ClearCommand(session))

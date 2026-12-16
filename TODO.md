@@ -43,6 +43,10 @@ deliberate indirection (sabotage), outside the rationalization threat model:
   terminal prints the full messages.
 Closing any of these means expanding the threat model from rationalization to sabotage.
 
+## Barrier gaps
+- Output a Monitor tool delivers arrives as notifications, which no hook was seen to read, so an
+  authentication failure in it raises no barrier.
+
 ## Worth investigating
 Alternatives never evaluated against the gate (README, How it differs):
 - Other commit gates and hook managers: none has been compared.
@@ -59,6 +63,7 @@ Alternatives never evaluated against the gate (README, How it differs):
   as a repo's own `install.sh`.
 
 ## Verify empirically (against the running harness)
+- Whether the postcheck's systemMessage reaches the user in an interactive session; under `claude -p` it wasn't seen.
 - Harness behavior when the PreToolUse command is missing or crashes: does the harness fail
   closed? The binary recovers-to-deny, but that only covers the case where it actually runs.
 

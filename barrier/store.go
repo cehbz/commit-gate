@@ -33,9 +33,16 @@ var sessionID = regexp.MustCompile(`^[A-Za-z0-9-]+$`)
 // word that is not a session id.
 var ErrNotSession = errors.New("not a session id")
 
+// notSession is the refusal of a word that is no session id; it is
+// ErrNotSession.
+type notSession struct{ word string }
+
+func (e notSession) Error() string        { return fmt.Sprintf("barrier: %q is not a session id", e.word) }
+func (e notSession) Is(target error) bool { return target == ErrNotSession }
+
 func checkSession(session string) error {
 	if !sessionID.MatchString(session) {
-		return fmt.Errorf("barrier: %q is not a session id: %w", session, ErrNotSession)
+		return notSession{session}
 	}
 	return nil
 }

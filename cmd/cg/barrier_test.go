@@ -127,7 +127,6 @@ func decodePost(t *testing.T, out string) postOut {
 }
 
 func TestAnAuthenticationFailureBarsTheSessionUntilTheUserClearsIt(t *testing.T) {
-	pending(t)
 	home := tempHome(t)
 	cwd := t.TempDir()
 	_, errStr, code := runPostcheck(t, bashFailure(t, sessionS, cwd, "ssh -o BatchMode=yes host1 true", publickey+"\n"))
@@ -161,7 +160,6 @@ func TestAnAuthenticationFailureBarsTheSessionUntilTheUserClearsIt(t *testing.T)
 }
 
 func TestAFailureInALoginCommandsSucceedingResultBarsTheSession(t *testing.T) {
-	pending(t)
 	tempHome(t)
 	cwd := t.TempDir()
 	out, errStr, code := runPostcheck(t, bashSuccess(t, sessionS, cwd, "ssh host1 true; echo exit=$?", "exit=255\n", publickey+"\n", ""))
@@ -177,7 +175,6 @@ func TestAFailureInALoginCommandsSucceedingResultBarsTheSession(t *testing.T) {
 }
 
 func TestAReadOfAWatchedBackgroundOutputWithAFailureBarsTheSession(t *testing.T) {
-	pending(t)
 	tempHome(t)
 	cwd := t.TempDir()
 	bg := filepath.Join(t.TempDir(), "tasks", "ba3d6n6jj.output")
@@ -197,7 +194,6 @@ func TestAReadOfAWatchedBackgroundOutputWithAFailureBarsTheSession(t *testing.T)
 }
 
 func TestThePostcheckTellsTheModelAndTheUser(t *testing.T) {
-	pending(t)
 	tempHome(t)
 	cwd := t.TempDir()
 	cmd := "ssh -o BatchMode=yes host1 true"
@@ -223,7 +219,6 @@ func TestThePostcheckTellsTheModelAndTheUser(t *testing.T) {
 }
 
 func TestThePostcheckSaysNothingWithoutAFailure(t *testing.T) {
-	pending(t)
 	tempHome(t)
 	cwd := t.TempDir()
 	for _, input := range []string{
@@ -242,7 +237,6 @@ func TestThePostcheckSaysNothingWithoutAFailure(t *testing.T) {
 }
 
 func TestThePostcheckReportsUnreadableInputToTheUser(t *testing.T) {
-	pending(t)
 	tempHome(t)
 	out, errStr, code := runPostcheck(t, "{not json")
 	if code != 0 {
@@ -262,7 +256,6 @@ func barS(t *testing.T) {
 }
 
 func TestClearBarrierNamesTheClearedSession(t *testing.T) {
-	pending(t)
 	tempHome(t)
 	barS(t)
 	out, errStr, code := run(t, "", "commit-gate", "clear-barrier", sessionS, "--yes")
@@ -272,7 +265,6 @@ func TestClearBarrierNamesTheClearedSession(t *testing.T) {
 }
 
 func TestClearBarrierOfASessionWithNoBarrierSaysThereWasNone(t *testing.T) {
-	pending(t)
 	tempHome(t)
 	out, errStr, code := run(t, "", "commit-gate", "clear-barrier", sessionT, "--yes")
 	if code != 0 || !strings.Contains(out+errStr, sessionT) || !strings.Contains(out+errStr, "no barrier") {
@@ -281,7 +273,6 @@ func TestClearBarrierOfASessionWithNoBarrierSaysThereWasNone(t *testing.T) {
 }
 
 func TestClearBarrierRefusesWhenTheShellLaunchAlsoRunsSomethingElse(t *testing.T) {
-	pending(t)
 	skipUnlessSupportedPlatform(t)
 	tempHome(t)
 	barS(t)
@@ -302,7 +293,6 @@ func TestClearBarrierRefusesWhenTheShellLaunchAlsoRunsSomethingElse(t *testing.T
 // With no --yes, no macOS dialog (osascript off PATH) and no controlling
 // terminal, clear-barrier aborts and the barrier stays.
 func TestClearBarrierWithoutConfirmationAborts(t *testing.T) {
-	pending(t)
 	tempHome(t)
 	barS(t)
 	cmd := exec.Command(filepath.Join(binDir, "commit-gate"), "clear-barrier", sessionS)
@@ -321,7 +311,6 @@ func TestClearBarrierWithoutConfirmationAborts(t *testing.T) {
 }
 
 func TestCommitGateWithNoCommandNamesClearBarrier(t *testing.T) {
-	pending(t)
 	_, errStr, _ := run(t, "", "commit-gate")
 	if !regexp.MustCompile(`\bclear-barrier\b`).MatchString(errStr) {
 		t.Errorf("usage must name clear-barrier: %q", errStr)
@@ -329,7 +318,6 @@ func TestCommitGateWithNoCommandNamesClearBarrier(t *testing.T) {
 }
 
 func TestAnUnreadableBarrierDeniesAndClearBarrierLiftsIt(t *testing.T) {
-	pending(t)
 	home := tempHome(t)
 	barS(t)
 	records, err := filepath.Glob(filepath.Join(home, ".local", "state", "commit-gate", "*"+sessionS+"*"))
@@ -352,7 +340,6 @@ func TestAnUnreadableBarrierDeniesAndClearBarrierLiftsIt(t *testing.T) {
 }
 
 func TestClearBarrierRefusesAWordThatIsNoSessionID(t *testing.T) {
-	pending(t)
 	tempHome(t)
 	for _, id := range []string{"../x", "a/b"} {
 		out, errStr, code := run(t, "", "commit-gate", "clear-barrier", id, "--yes")

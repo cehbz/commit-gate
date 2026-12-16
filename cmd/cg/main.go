@@ -1,8 +1,8 @@
 // Command commit-gate is the single binary behind every hook and command of
 // the gate. Run as commit-gate, its first argument is a command word
-// (approve, approve-push, approve-deploy, clear-approvals, status, enable,
+// (approve, approve-push, approve-deploy, clear-approvals, clear-barrier, status, enable,
 // disable, hook-names, canonical, version, install). Run under any other
-// name, that name is a hook: precheck and sessioncheck for Claude Code, and
+// name, that name is a hook: precheck, postcheck and sessioncheck for Claude Code, and
 // in the hooks/ directory commit-msg and pre-push, which enforce, and every
 // other hook git runs, which passes through to the repo's own
 // .git/hooks/<name>. The source package lives at cmd/cg but the built binary
@@ -16,7 +16,7 @@ import (
 	"path/filepath"
 )
 
-const commandUsage = "usage: commit-gate <approve|approve-push|approve-deploy|clear-approvals|status|enable|disable|hook-names|canonical|version|install> ..."
+const commandUsage = "usage: commit-gate <approve|approve-push|approve-deploy|clear-approvals|clear-barrier|status|enable|disable|hook-names|canonical|version|install> ..."
 
 func main() {
 	os.Exit(dispatch(os.Args))
@@ -47,6 +47,8 @@ func runCommand(args []string) int {
 		return cmdApprovePush(rest)
 	case "clear-approvals":
 		return cmdClearApprovals(rest)
+	case "clear-barrier":
+		return cmdClearBarrier(rest)
 	case "status":
 		return cmdStatus(rest)
 	case "enable":
@@ -67,13 +69,15 @@ func runCommand(args []string) int {
 	return unknownCommand(word)
 }
 
-// runHook runs the hook name: Claude Code's precheck and sessioncheck, git's
+// runHook runs the hook name: Claude Code's precheck, postcheck and sessioncheck, git's
 // commit-msg and pre-push checks, or a pass-through hook. A command word is
 // not a hook's name.
 func runHook(name string, args []string) int {
 	switch name {
 	case "precheck":
 		return cmdPrecheck()
+	case "postcheck":
+		return cmdPostcheck()
 	case "sessioncheck":
 		return cmdSessioncheck()
 	case "commit-msg":

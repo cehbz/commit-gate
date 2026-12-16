@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/cehbz/commit-gate/barrier"
 	"github.com/cehbz/commit-gate/gatestate"
 	"github.com/cehbz/commit-gate/harness"
 	"github.com/cehbz/commit-gate/policy"
@@ -109,6 +110,25 @@ func cmdPrecheck() (code int) {
 		os.Stdout.Write(harness.Deny("commit-gate: unreadable hook input; denied fail-closed"))
 		return 0
 	}
+	// The session's barrier. Input with no session id (the acceptance
+	// scripts', never Claude Code's) has no session to bar; a store that
+	// can't be read denies.
+	var bar *barrier.Barrier
+	if in.SessionID != "" {
+		s, err := stateStore()
+		var b barrier.Barrier
+		var barred bool
+		if err == nil {
+			b, barred, err = s.Get(in.SessionID)
+		}
+		if err != nil {
+			os.Stdout.Write(harness.Deny("commit-gate: cannot read this session's barrier (" + err.Error() + "); denied fail-closed. The user lifts it with: " + barrier.ClearCommand(in.SessionID)))
+			return 0
+		}
+		if barred {
+			bar = &b
+		}
+	}
 	inst, err := installDir()
 	if err != nil {
 		os.Stdout.Write(harness.Deny("commit-gate: cannot locate the live install; denied fail-closed"))
@@ -120,15 +140,18 @@ func cmdPrecheck() (code int) {
 	if cwd == "" {
 		cwd, _ = os.Getwd()
 	}
-	if repo, err := gatestate.Open(cwd); err == nil {
-		gated = repo.State(hooks) == gatestate.StateEnabled
+	if in.ToolInput.Command != "" {
+		if repo, err := gatestate.Open(cwd); err == nil {
+			gated = repo.State(hooks) == gatestate.StateEnabled
+		}
 	}
 	d := policy.Decide(policy.ToolCall{
 		ToolName: in.ToolName,
 		Command:  in.ToolInput.Command,
 		FilePath: in.Path(),
 		CWD:      cwd,
-	}, policy.Ctx{InstallDir: inst, HooksDir: hooks, GlobalGitConfigs: globalGitConfigs(), GatedCWD: gated, StateDir: stateDir(), Resolve: realResolve})
+		Session:  in.SessionID,
+	}, policy.Ctx{InstallDir: inst, HooksDir: hooks, GlobalGitConfigs: globalGitConfigs(), GatedCWD: gated, StateDir: stateDir(), Barrier: bar, Resolve: realResolve})
 	switch d.Kind {
 	case policy.Deny:
 		os.Stdout.Write(harness.Deny(d.Reason))
