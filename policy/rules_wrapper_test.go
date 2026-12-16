@@ -54,3 +54,15 @@ func TestPrecheckRemindsOfTheWorkflowOnAWrappedCommitInAGatedRepo(t *testing.T) 
 		}
 	}
 }
+
+// A wrapper passes its environment on: its own prefix assignments, and the
+// NAME=value words env and sudo take.
+func TestPrecheckDeniesConfigInjectionThroughTheEnvironmentAWrapperPassesOn(t *testing.T) {
+	pending(t)
+	wantDeny(t, "GIT_CONFIG_COUNT=1 timeout 5 git commit -m x", MsgEnvConfig)
+	wantDeny(t, "GIT_CONFIG_COUNT=1 timeout 5 nice git commit -m x", MsgEnvConfig)
+	wantDeny(t, "sudo GIT_CONFIG_COUNT=1 git commit -m x", MsgEnvConfig)
+	wantDeny(t, "sudo -u u GIT_CONFIG_COUNT=1 git commit -m x", MsgEnvConfig)
+	wantSilent(t, "FOO=1 timeout 5 git status")
+	wantSilent(t, "sudo FOO=1 git status")
+}
