@@ -6,9 +6,11 @@ deterrent, not a boundary.
 ## Out of scope by design (documented, not forgotten)
 Ways an agent could evade the gate that the parser deliberately does not chase — each is
 deliberate indirection (sabotage), outside the rationalization threat model:
-- Wrapper commands hide the real invocation: `env bash -c '…'`, `sudo bash -c '…'`,
-  `xargs bash -c '…'`, `env VAR=val git …`. Only bash/sh/zsh `-c` payloads are unwrapped;
-  a wrapper in front of them (or of git) is not followed.
+- Wrappers outside the followed set: the precheck follows `timeout`, `env`, `nice`, `nohup`,
+  `caffeinate`, `stdbuf`, `xargs` and `sudo` to the command they run, and no other.
+  `ssh <host> commit-gate install` runs a human-only command on another host; `watch`, `flock`,
+  `parallel`, `script -c`, `find -exec` and `env -S '…'` (a split string isn't parsed) run a
+  command the precheck doesn't see.
 - Combined short flags: `bash -lc '…'` is not recognized as a `-c` payload.
 - Whole-`.git` destruction: `rm -rf .git` is not blocked — it destroys history, so it is
   sabotage rather than a way to sneak a commit past the gate.
@@ -39,10 +41,6 @@ deliberate indirection (sabotage), outside the rationalization threat model:
 - Rewriting `cg-pending`, which is outside the protected set, so a bare `commit-gate approve`
   records the rewritten message; its confirmation dialog shows subjects only, though the
   terminal prints the full messages.
-- Wrappers in front of `commit-gate`: `timeout 60 commit-gate approve`, `nohup`, `nice` and
-  `ssh` (`ssh <host> commit-gate install`) run a human-only command; the precheck denies
-  `commit-gate approve`, `approve-push`, `approve-deploy`, `disable` and `install` only where
-  `commit-gate` is the command name, on PATH or by its path.
 Closing any of these means expanding the threat model from rationalization to sabotage.
 
 ## Worth investigating

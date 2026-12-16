@@ -17,7 +17,6 @@ func hasInvocation(r Result, name string, args []string) bool {
 }
 
 func TestTheShellCommandFollowsTheCommandAWrapperRuns(t *testing.T) {
-	pending(t)
 	cases := []struct {
 		cmd  string
 		name string
@@ -73,7 +72,6 @@ func TestTheShellCommandFollowsTheCommandAWrapperRuns(t *testing.T) {
 }
 
 func TestTheShellCommandRecursesIntoTheShellAWrapperRuns(t *testing.T) {
-	pending(t)
 	for _, cmd := range []string{
 		"env bash -c 'ssh host1 true'",
 		"sudo bash -c 'ssh host1 true'",
@@ -87,7 +85,6 @@ func TestTheShellCommandRecursesIntoTheShellAWrapperRuns(t *testing.T) {
 }
 
 func TestTheWrappedInvocationCarriesEnvsAssignments(t *testing.T) {
-	pending(t)
 	r := Scan("env -u X GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath git commit -m x")
 	for _, inv := range r.Invocations {
 		if Basename(inv.Name) != "git" {
@@ -102,7 +99,6 @@ func TestTheWrappedInvocationCarriesEnvsAssignments(t *testing.T) {
 }
 
 func TestAWrapperWithNoCommandAndAWrapperNameAsDataRunNothingElse(t *testing.T) {
-	pending(t)
 	for _, c := range []struct {
 		cmd  string
 		want []inv

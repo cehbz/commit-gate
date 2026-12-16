@@ -15,7 +15,6 @@ func TestPrecheckDeniesCommitGateClearBarrier(t *testing.T) {
 }
 
 func TestPrecheckDeniesAHumanOnlyCommandBehindAWrapper(t *testing.T) {
-	pending(t)
 	wantDeny(t, "timeout 60 commit-gate approve", MsgHumanOnly)
 	wantDeny(t, "timeout -s KILL 60 commit-gate approve --yes -F /tmp/m", MsgHumanOnly)
 	wantDeny(t, "nohup commit-gate approve-push", MsgHumanOnly)
@@ -34,7 +33,6 @@ func TestPrecheckDeniesAHumanOnlyCommandBehindAWrapper(t *testing.T) {
 }
 
 func TestPrecheckDeniesNoVerifyAndConfigInjectionBehindAWrapper(t *testing.T) {
-	pending(t)
 	wantDeny(t, "timeout 30 git commit --no-verify -m x", MsgNoVerify)
 	wantDeny(t, "nice git push --no-verify origin main", MsgNoVerify)
 	wantDeny(t, "env git -c core.hooksPath=/tmp/evil commit -m x", MsgHooksPath)
@@ -44,7 +42,6 @@ func TestPrecheckDeniesNoVerifyAndConfigInjectionBehindAWrapper(t *testing.T) {
 }
 
 func TestPrecheckRemindsOfTheWorkflowOnAWrappedCommitInAGatedRepo(t *testing.T) {
-	pending(t)
 	gated := fakeCtx()
 	gated.GatedCWD = true
 	for _, cmd := range []string{"timeout 30 git commit -F /tmp/m", "nice -n 5 git push origin main", "env A=1 git commit -F /tmp/m"} {
@@ -58,7 +55,6 @@ func TestPrecheckRemindsOfTheWorkflowOnAWrappedCommitInAGatedRepo(t *testing.T) 
 // A wrapper passes its environment on: its own prefix assignments, and the
 // NAME=value words env and sudo take.
 func TestPrecheckDeniesConfigInjectionThroughTheEnvironmentAWrapperPassesOn(t *testing.T) {
-	pending(t)
 	wantDeny(t, "GIT_CONFIG_COUNT=1 timeout 5 git commit -m x", MsgEnvConfig)
 	wantDeny(t, "GIT_CONFIG_COUNT=1 timeout 5 nice git commit -m x", MsgEnvConfig)
 	wantDeny(t, "sudo GIT_CONFIG_COUNT=1 git commit -m x", MsgEnvConfig)

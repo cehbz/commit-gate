@@ -2,7 +2,9 @@
 // flattens every invocation (CallExpr) it contains — across statement
 // separators, pipelines, subshells, brace groups, control-flow bodies, and
 // function definitions — into a structured, best-effort representation for
-// downstream policy checks.
+// downstream policy checks. The scan also follows the command a wrapper
+// (timeout, env, nice, nohup, caffeinate, stdbuf, xargs, sudo) runs, so
+// that command is among the invocations as if run directly.
 package shellscan
 
 import (
@@ -20,9 +22,9 @@ func Scan(command string) Result {
 
 // scan is the depth-carrying implementation behind Scan. Invocations of
 // bash/sh/zsh with a literal `-c` argument recurse into the next literal
-// argument as shell source, up to a depth of 4; a non-literal `-c` payload
-// (e.g. a variable or command substitution) is out of scope and is neither
-// recursed into nor treated as a parse error.
+// argument as shell source (see Result.add), up to a depth of 4; a
+// non-literal `-c` payload (e.g. a variable or command substitution) is out
+// of scope and is neither recursed into nor treated as a parse error.
 func scan(command string, depth int) Result {
 	var res Result
 	parser := syntax.NewParser(syntax.Variant(syntax.LangBash), syntax.KeepComments(false))
@@ -54,19 +56,7 @@ func scan(command string, depth int) Result {
 				}
 				inv.Assigns = append(inv.Assigns, Assign{Name: as.Name.Value, Value: fromWord(as.Value)})
 			}
-			res.Invocations = append(res.Invocations, inv)
-			if bn := Basename(inv.Name); (bn == "bash" || bn == "sh" || bn == "zsh") && depth < 4 {
-				for k := 0; k < len(inv.Args)-1; k++ {
-					if inv.Args[k].Literal && inv.Args[k].Text == "-c" && inv.Args[k+1].Literal {
-						inner := scan(inv.Args[k+1].Text, depth+1)
-						res.Invocations = append(res.Invocations, inner.Invocations...)
-						if inner.ParseErr {
-							res.ParseErr = true
-						}
-						break
-					}
-				}
-			}
+			res.add(inv, depth)
 			return true
 		}
 		// Compound command (or assignment-only statement) with redirects:
@@ -78,4 +68,26 @@ func scan(command string, depth int) Result {
 		return true
 	})
 	return res
+}
+
+// add appends inv to r, then what inv runs: the literal payload of a
+// shell's -c, parsed, up to a depth of 4, and the command a wrapper runs,
+// added in turn, so the wrapped invocation is judged as if run directly.
+func (r *Result) add(inv Invocation, depth int) {
+	r.Invocations = append(r.Invocations, inv)
+	if bn := Basename(inv.Name); (bn == "bash" || bn == "sh" || bn == "zsh") && depth < 4 {
+		for k := 0; k < len(inv.Args)-1; k++ {
+			if inv.Args[k].Literal && inv.Args[k].Text == "-c" && inv.Args[k+1].Literal {
+				inner := scan(inv.Args[k+1].Text, depth+1)
+				r.Invocations = append(r.Invocations, inner.Invocations...)
+				if inner.ParseErr {
+					r.ParseErr = true
+				}
+				break
+			}
+		}
+	}
+	if w, ok := wrapped(inv); ok {
+		r.add(w, depth)
+	}
 }
