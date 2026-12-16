@@ -7,20 +7,66 @@
 package barrier
 
 import (
+	"strings"
 	"time"
 
 	"github.com/cehbz/commit-gate/shellscan"
 )
 
+// failureTexts are the gate's failure texts (DESIGN.md, Authentication
+// failure), as ssh, sudo, op and git over HTTPS print them.
+var failureTexts = []string{
+	"Permission denied (publickey",
+	"Permission denied, please try again",
+	"Too many authentication failures",
+	"sign_and_send_pubkey: signing failed",
+	"Host key verification failed",
+	"sudo: a password is required",
+	"sudo: a terminal is required",
+	"authorization timeout",
+	"account is not signed in",
+	"not currently signed in",
+	"could not read Username",
+	"Authentication failed",
+}
+
 // Failure returns the line of output that holds one of the gate's failure
 // texts, and whether there is one.
 func Failure(output string) (line string, ok bool) {
+	for _, l := range strings.Split(output, "\n") {
+		for _, t := range failureTexts {
+			if strings.Contains(l, t) {
+				return strings.TrimRight(l, "\r"), true
+			}
+		}
+	}
 	return "", false
 }
 
+// loginPrograms authenticate to something whatever their arguments; git
+// does only with a network subcommand.
+var (
+	loginPrograms = map[string]bool{
+		"ssh": true, "scp": true, "sftp": true, "rsync": true, "mosh": true, "ssh-add": true, "op": true, "sudo": true,
+	}
+	gitNetwork = map[string]bool{"fetch": true, "pull": true, "push": true, "clone": true, "ls-remote": true}
+)
+
 // RunsLogin reports whether a shell command runs a login command: an
 // invocation, anywhere in it, of a program that authenticates to something.
+// A program that runs one itself (go run, make) is not one.
 func RunsLogin(r shellscan.Result) bool {
+	for _, inv := range r.Invocations {
+		if !inv.HasCommand {
+			continue
+		}
+		if loginPrograms[shellscan.Basename(inv.Name)] {
+			return true
+		}
+		if sub, ok := shellscan.GitSubcommand(inv); ok && gitNetwork[sub] {
+			return true
+		}
+	}
 	return false
 }
 
@@ -40,67 +86,7 @@ type Watch struct {
 	Command string
 }
 
-// Store holds every session's barriers and watches in the gate's state
-// directory. A missing directory holds none.
-type Store struct {
-	dir string
-}
-
-// NewStore returns the store kept in dir, the gate's state directory.
-func NewStore(dir string) Store {
-	return Store{dir: dir}
-}
-
-// Raise records b as session's barrier.
-func (s Store) Raise(session string, b Barrier) error {
-	return nil
-}
-
-// Get returns session's barrier, and whether it has one.
-func (s Store) Get(session string) (Barrier, bool, error) {
-	return Barrier{}, false, nil
-}
-
-// Clear lifts session's barrier and leaves its watches. It reports whether
-// there was a barrier to lift; a session with none is not an error.
-func (s Store) Clear(session string) (bool, error) {
-	return false, nil
-}
-
-// Watch records w for session.
-func (s Store) Watch(session string, w Watch) error {
-	return nil
-}
-
-// Watched returns session's watch of the file at path, and whether there
-// is one.
-func (s Store) Watched(session, path string) (Watch, bool, error) {
-	return Watch{}, false, nil
-}
-
-// ToolResult is one Bash or Read result as the postcheck sees it.
-type ToolResult struct {
-	Session        string // Claude Code's session id
-	Tool           string // "Bash" or "Read"
-	Command        string // Bash: the shell command
-	FilePath       string // Read: the file read
-	Output         string // Bash: stdout and stderr, or the failure's error text; Read: the file's content
-	BackgroundPath string // the background output file the result names, if any
-}
-
-// Outcome is what the postcheck recorded for one tool result, and what it
-// tells the model and the user. Empty messages mean it says nothing.
-type Outcome struct {
-	Raised  *Barrier // the barrier recorded, if any
-	Watched *Watch   // the watch recorded, if any
-	Model   string   // for the model (additionalContext)
-	User    string   // for the user (systemMessage)
-}
-
-// Postcheck decides one tool result of session r.Session against s at now:
-// it records a watch when a login command's result names a background
-// output file, and a barrier on an authentication failure in a login
-// command's result or in a read of a watched file.
-func Postcheck(r ToolResult, s Store, now time.Time) (Outcome, error) {
-	return Outcome{}, nil
+// ClearCommand is the command the user runs to lift session's barrier.
+func ClearCommand(session string) string {
+	return "commit-gate clear-barrier " + session
 }

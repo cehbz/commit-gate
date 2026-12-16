@@ -11,7 +11,6 @@ func runsLogin(cmd string) bool {
 }
 
 func TestTheProgramsThatAuthenticateAreLoginCommands(t *testing.T) {
-	pending(t)
 	for _, cmd := range []string{
 		"ssh host1 uptime",
 		"ssh -o BatchMode=yes -o ConnectTimeout=5 host1 true",
@@ -31,7 +30,6 @@ func TestTheProgramsThatAuthenticateAreLoginCommands(t *testing.T) {
 }
 
 func TestGitIsALoginCommandOnlyWithANetworkSubcommand(t *testing.T) {
-	pending(t)
 	for _, cmd := range []string{
 		"git fetch origin",
 		"git pull --rebase",
@@ -52,7 +50,6 @@ func TestGitIsALoginCommandOnlyWithANetworkSubcommand(t *testing.T) {
 }
 
 func TestAProgramThatRunsALoginCommandItselfIsNotOne(t *testing.T) {
-	pending(t)
 	for _, cmd := range []string{
 		"cat ~/.ssh/config",
 		"grep 'Permission denied' log.txt",
@@ -71,7 +68,6 @@ func TestAProgramThatRunsALoginCommandItselfIsNotOne(t *testing.T) {
 }
 
 func TestALoginCommandAnywhereInTheShellCommandCounts(t *testing.T) {
-	pending(t)
 	for _, cmd := range []string{
 		"cd /x && ssh host1 uptime",
 		"echo start; ssh host1 uptime | tail -1",

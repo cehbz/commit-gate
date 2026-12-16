@@ -6,7 +6,6 @@ import (
 )
 
 func TestEachMeasuredFailureTextInALineIsAnAuthenticationFailure(t *testing.T) {
-	pending(t)
 	for _, line := range []string{
 		"me@203.0.113.7: Permission denied (publickey,password).",
 		"git@github.com: Permission denied (publickey).",
@@ -32,7 +31,6 @@ func TestEachMeasuredFailureTextInALineIsAnAuthenticationFailure(t *testing.T) {
 }
 
 func TestTheFailureLineIsALineOfTheOutputHoldingAFailureText(t *testing.T) {
-	pending(t)
 	// The live barrier of 2026-12-12: two failure lines in one output.
 	output := `sign_and_send_pubkey: signing failed for ED25519 "/Users/u/.ssh/id_ed25519" from agent: communication with agent failed` + "\n" +
 		"me@203.0.113.7: Permission denied (publickey,password).\n"
@@ -47,7 +45,6 @@ func TestTheFailureLineIsALineOfTheOutputHoldingAFailureText(t *testing.T) {
 }
 
 func TestOrdinaryOutputIsNotAnAuthenticationFailure(t *testing.T) {
-	pending(t)
 	for _, output := range []string{
 		"",
 		"Welcome to Ubuntu 24.04 LTS\n up 3 days, load average: 0.10\n",

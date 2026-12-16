@@ -34,7 +34,6 @@ func mustWatched(t *testing.T, s Store, session, path string) (Watch, bool) {
 }
 
 func TestNoStateDirectoryMeansNoBarrierAndNoWatch(t *testing.T) {
-	pending(t)
 	dir := stateDir(t)
 	s := NewStore(dir)
 	if b, ok := mustGet(t, s, "S"); ok {
@@ -59,7 +58,6 @@ func TestNoStateDirectoryMeansNoBarrierAndNoWatch(t *testing.T) {
 }
 
 func TestABarrierBelongsToItsSession(t *testing.T) {
-	pending(t)
 	dir := stateDir(t)
 	b := Barrier{Failure: "git@github.com: Permission denied (publickey).", Command: "git push origin main", At: at}
 	if err := NewStore(dir).Raise("S", b); err != nil {
@@ -75,7 +73,6 @@ func TestABarrierBelongsToItsSession(t *testing.T) {
 }
 
 func TestAWatchBelongsToItsSession(t *testing.T) {
-	pending(t)
 	dir := stateDir(t)
 	w := Watch{Path: "/private/tmp/claude-501/p/S/tasks/b1.output", Command: "ssh host1 uptime"}
 	if err := NewStore(dir).Watch("S", w); err != nil {
@@ -94,7 +91,6 @@ func TestAWatchBelongsToItsSession(t *testing.T) {
 }
 
 func TestClearingLiftsTheSessionsBarrierAndKeepsItsWatches(t *testing.T) {
-	pending(t)
 	s := NewStore(stateDir(t))
 	w := Watch{Path: "/private/tmp/claude-501/p/S/tasks/b1.output", Command: "ssh host1 uptime"}
 	if err := s.Watch("S", w); err != nil {
@@ -121,7 +117,6 @@ func TestClearingLiftsTheSessionsBarrierAndKeepsItsWatches(t *testing.T) {
 }
 
 func TestClearingASessionWithNoBarrierSaysThereWasNone(t *testing.T) {
-	pending(t)
 	dir := stateDir(t)
 	s := NewStore(dir)
 	if cleared, err := s.Clear("S"); err != nil || cleared {
@@ -144,7 +139,6 @@ func TestClearingASessionWithNoBarrierSaysThereWasNone(t *testing.T) {
 // A barrier names the last failure: what stands between the session and
 // going on now.
 func TestALaterFailureReplacesTheSessionsBarrier(t *testing.T) {
-	pending(t)
 	s := NewStore(stateDir(t))
 	first := Barrier{Failure: "Host key verification failed.", Command: "ssh host1 uptime", At: at}
 	second := Barrier{Failure: "sudo: a password is required", Command: "sudo true", At: at.Add(time.Minute)}
@@ -165,7 +159,6 @@ func TestALaterFailureReplacesTheSessionsBarrier(t *testing.T) {
 }
 
 func TestAWordThatIsNoSessionIDIsRefused(t *testing.T) {
-	pending(t)
 	dir := stateDir(t)
 	s := NewStore(dir)
 	for _, id := range []string{"", "../x", "a/b", ".", "S T"} {

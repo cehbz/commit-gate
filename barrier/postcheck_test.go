@@ -46,7 +46,6 @@ func wantNoBarrier(t *testing.T, s Store, o Outcome, session string) {
 }
 
 func TestALoginCommandsResultWithAFailureRaisesABarrier(t *testing.T) {
-	pending(t)
 	cmd := "ssh -o BatchMode=yes -o ConnectTimeout=5 host1 true"
 	for name, output := range map[string]string{
 		"succeeded (stdout and stderr)": "\n" + publickey + "\n",
@@ -59,7 +58,6 @@ func TestALoginCommandsResultWithAFailureRaisesABarrier(t *testing.T) {
 }
 
 func TestALoginCommandsResultWithoutAFailureRaisesNothing(t *testing.T) {
-	pending(t)
 	s := NewStore(stateDir(t))
 	o := postcheck(t, s, ToolResult{Session: "S", Tool: "Bash", Command: "ssh host1 uptime", Output: " 10:00:00 up 3 days\n"})
 	wantNoBarrier(t, s, o, "S")
@@ -68,7 +66,6 @@ func TestALoginCommandsResultWithoutAFailureRaisesNothing(t *testing.T) {
 }
 
 func TestAFailureTextInAnotherCommandsOutputRaisesNothing(t *testing.T) {
-	pending(t)
 	s := NewStore(stateDir(t))
 	for _, r := range []ToolResult{
 		{Session: "S", Tool: "Bash", Command: "cat notes.txt", Output: publickey + "\n"},
@@ -84,7 +81,6 @@ func TestAFailureTextInAnotherCommandsOutputRaisesNothing(t *testing.T) {
 }
 
 func TestALoginCommandsResultNamingABackgroundOutputFileRecordsAWatch(t *testing.T) {
-	pending(t)
 	s := NewStore(stateDir(t))
 	cmd := "ssh -o BatchMode=yes host1 'journalctl -n 50'"
 	o := postcheck(t, s, ToolResult{Session: "S", Tool: "Bash", Command: cmd, BackgroundPath: bgPath})
@@ -110,7 +106,6 @@ func TestALoginCommandsResultNamingABackgroundOutputFileRecordsAWatch(t *testing
 }
 
 func TestALoginCommandMovedToTheBackgroundAfterAFailureIsBothWatchedAndBarred(t *testing.T) {
-	pending(t)
 	s := NewStore(stateDir(t))
 	cmd := "ssh host2 uptime"
 	o := postcheck(t, s, ToolResult{Session: "S", Tool: "Bash", Command: cmd, Output: publickey + "\n", BackgroundPath: bgPath})
@@ -121,7 +116,6 @@ func TestALoginCommandMovedToTheBackgroundAfterAFailureIsBothWatchedAndBarred(t 
 }
 
 func TestAReadOfAWatchedFileWithAFailureRaisesABarrierForItsLoginCommand(t *testing.T) {
-	pending(t)
 	login := "timeout 40 ssh host1 'git -C ~/x fetch'"
 	for _, read := range []ToolResult{
 		{Session: "S", Tool: "Read", FilePath: bgPath, Output: publickey + "\n"},
@@ -137,7 +131,6 @@ func TestAReadOfAWatchedFileWithAFailureRaisesABarrierForItsLoginCommand(t *test
 }
 
 func TestAReadOfAWatchedFileWithoutAFailureRaisesNothing(t *testing.T) {
-	pending(t)
 	s := NewStore(stateDir(t))
 	postcheck(t, s, ToolResult{Session: "S", Tool: "Bash", Command: "ssh host1 uptime", BackgroundPath: bgPath})
 	wantNoBarrier(t, s, postcheck(t, s, ToolResult{Session: "S", Tool: "Read", FilePath: bgPath, Output: " 10:00 up 3 days\n"}), "S")
@@ -146,7 +139,6 @@ func TestAReadOfAWatchedFileWithoutAFailureRaisesNothing(t *testing.T) {
 }
 
 func TestAReadOfABackgroundOutputFileNoWatchNamesRaisesNothing(t *testing.T) {
-	pending(t)
 	s := NewStore(stateDir(t))
 	postcheck(t, s, ToolResult{Session: "S", Tool: "Bash", Command: "ssh host1 uptime", BackgroundPath: bgPath})
 	other := "/private/tmp/claude-501/-Users-u-p/S/tasks/b2.output"
@@ -160,7 +152,6 @@ func TestAReadOfABackgroundOutputFileNoWatchNamesRaisesNothing(t *testing.T) {
 }
 
 func TestAWatchInOneSessionDoesntCountForAnother(t *testing.T) {
-	pending(t)
 	s := NewStore(stateDir(t))
 	postcheck(t, s, ToolResult{Session: "S", Tool: "Bash", Command: "ssh host1 uptime", BackgroundPath: bgPath})
 	wantNoBarrier(t, s, postcheck(t, s, ToolResult{Session: "T", Tool: "Read", FilePath: bgPath, Output: publickey + "\n"}), "T")
@@ -174,7 +165,6 @@ func TestAWatchInOneSessionDoesntCountForAnother(t *testing.T) {
 // (on macOS /tmp is a link to /private/tmp, where Claude Code writes the
 // background output) reads the watched file.
 func TestAReadOfTheWatchedFileByAnotherPathToItCounts(t *testing.T) {
-	pending(t)
 	dir := t.TempDir()
 	real := filepath.Join(dir, "private", "tmp")
 	if err := os.MkdirAll(real, 0o755); err != nil {
@@ -200,7 +190,6 @@ func TestAReadOfTheWatchedFileByAnotherPathToItCounts(t *testing.T) {
 }
 
 func TestThePostchecksMessagesNameTheFailureTheCommandAndTheClearingCommand(t *testing.T) {
-	pending(t)
 	s := NewStore(stateDir(t))
 	cmd := "git push origin main"
 	failure := "git@github.com: Permission denied (publickey)."
@@ -223,7 +212,6 @@ func TestThePostchecksMessagesNameTheFailureTheCommandAndTheClearingCommand(t *t
 
 // A shell command reads the watched file however it spells the way there.
 func TestAShellCommandHoldingTheWatchedFilesNameReadsIt(t *testing.T) {
-	pending(t)
 	dir := "/private/tmp/claude-501/-Users-u-p/S/tasks"
 	login := "ssh host1 uptime"
 	for _, cmd := range []string{
