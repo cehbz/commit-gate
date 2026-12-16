@@ -140,4 +140,12 @@ precheck_denies_clear_barrier_and_human_only_commands_behind_a_wrapper() {
   silent "timeout 60 commit-gate status" "$ungated" || fail 'status behind timeout false-denied'
 }
 pending precheck_denies_clear_barrier_and_human_only_commands_behind_a_wrapper
+# Monitor runs a shell command too, judged as Bash's is.
+precheck_judges_a_monitors_shell_command_as_bashs() {
+  monitor() { jq -cn --arg c "$1" --arg d "$2" '{tool_name:"Monitor",tool_input:{command:$c,description:"d",timeout_ms:1000},cwd:$d}' | "$PC"; }
+  monitor "commit-gate approve --yes" "$ungated" | grep -q '"permissionDecision":"deny"' || fail 'approve through Monitor not denied'
+  monitor "git commit -m x" "$gated" | grep -q '"permissionDecision":"allow"' || fail 'reminder missing on a commit through Monitor in a gated repo'
+  [ -z "$(monitor "tail -f app.log | grep --line-buffered ERROR" "$gated")" ] || fail 'an ordinary Monitor false-denied'
+}
+pending precheck_judges_a_monitors_shell_command_as_bashs
 echo "OK: test_precheck"
