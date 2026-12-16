@@ -49,7 +49,6 @@ func reviewer(t *testing.T) review.Reviewer {
 }
 
 func TestTheReviewerIsGivenTheSourcesAndTheDiff(t *testing.T) {
-	pending(t)
 	d := standIn(t, answer(`{"verdict":"clean","findings":[]}`))
 	reviewer(t).Review(given, "THE DIFF")
 	in, at := record(t, d, "stdin"), 0
@@ -69,7 +68,6 @@ func TestTheReviewerIsGivenTheSourcesAndTheDiff(t *testing.T) {
 }
 
 func TestTheReviewerRunsIsolated(t *testing.T) {
-	pending(t)
 	d := standIn(t, answer(`{"verdict":"clean","findings":[]}`))
 	r := reviewer(t)
 	r.Review(given, "THE DIFF")
@@ -89,7 +87,6 @@ func TestTheReviewerRunsIsolated(t *testing.T) {
 }
 
 func TestACleanAnswerIsACleanResult(t *testing.T) {
-	pending(t)
 	standIn(t, answer(`{"verdict":"clean","findings":[]}`))
 	r := reviewer(t).Review(given, "d")
 	if r.State != review.Clean || len(r.Findings) != 0 || !r.Admits() {
@@ -101,7 +98,6 @@ func TestACleanAnswerIsACleanResult(t *testing.T) {
 }
 
 func TestAnAnswerWithFindingsAdmitsOnlyWhenWaived(t *testing.T) {
-	pending(t)
 	standIn(t, answer(`{"verdict":"findings","findings":[{"file":"a.go","line":7,"rule":"R","what":"W","fix":"F"}]}`))
 	r := reviewer(t).Review(given, "d")
 	want := review.Finding{File: "a.go", Line: 7, Rule: "R", What: "W", Fix: "F"}
@@ -114,7 +110,6 @@ func TestAnAnswerWithFindingsAdmitsOnlyWhenWaived(t *testing.T) {
 }
 
 func TestAReviewThatGivesNoAnswerFailsWithItsReason(t *testing.T) {
-	pending(t)
 	for _, c := range []struct{ what, script, want string }{
 		{"an error it reports", `echo '{"type":"result","is_error":true,"result":"Not logged in"}'; exit 1`, "Not logged in"},
 		{"an error it lists", `echo '{"type":"result","is_error":true,"subtype":"error_max_structured_output_retries","errors":["Failed to provide valid structured output after 5 attempts"]}'; exit 1`, "after 5 attempts"},
@@ -134,7 +129,6 @@ func TestAReviewThatGivesNoAnswerFailsWithItsReason(t *testing.T) {
 }
 
 func TestAReviewWithNoReviewerOnPathFails(t *testing.T) {
-	pending(t)
 	t.Setenv("PATH", t.TempDir())
 	if r := reviewer(t).Review(given, "d"); r.State != review.Failed || !strings.Contains(r.Reason, "claude") {
 		t.Fatalf("result %+v, want failed, naming claude", r)
@@ -142,7 +136,6 @@ func TestAReviewWithNoReviewerOnPathFails(t *testing.T) {
 }
 
 func TestAReviewFailsAtItsTimeLimit(t *testing.T) {
-	pending(t)
 	standIn(t, "sleep 30")
 	r := reviewer(t)
 	r.Limit = 300 * time.Millisecond
