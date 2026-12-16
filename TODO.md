@@ -64,6 +64,8 @@ Closing any of these means expanding the threat model from rationalization to sa
 - A commit that fails after the commit check (signing, a ref another session moved) has already
   spent its approval and its review or waiver.
 - A change too large for the reviewer is a failed review and needs a waiver.
+- The result of a change that is never committed as reviewed stays in `.git/commit-gate/reviews`;
+  no command lists or removes it.
 
 ## Worth investigating
 Alternatives never evaluated against the gate (README, How it differs):
@@ -81,6 +83,7 @@ Alternatives never evaluated against the gate (README, How it differs):
   as a repo's own `install.sh`.
 
 ## Verify empirically (against the running harness)
+- A barrier from a real failed login in an interactive session: raised, enforced and cleared.
 - Whether the postcheck's systemMessage reaches the user in an interactive session; under `claude -p` it wasn't seen.
 - Harness behavior when the PreToolUse command is missing or crashes: does the harness fail
   closed? The binary recovers-to-deny, but that only covers the case where it actually runs.
