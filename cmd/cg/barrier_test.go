@@ -348,3 +348,51 @@ func TestClearBarrierRefusesAWordThatIsNoSessionID(t *testing.T) {
 		}
 	}
 }
+
+// An MCP tool names and shapes its input as it likes, so a field the precheck
+// reads in its own tools can hold anything there.
+func TestThePrecheckIsSilentForAnotherToolWhateverItsInputsShape(t *testing.T) {
+	pending(t)
+	tempHome(t)
+	cwd := t.TempDir()
+	for _, input := range []map[string]any{
+		{"command": []string{"ls", "-l"}},
+		{"command": map[string]any{"name": "ls"}},
+		{"file_path": map[string]any{"path": "/w/a"}},
+		{"notebook_path": 3},
+	} {
+		if out := precheckCall(t, sessionS, cwd, "mcp__docker__run", input); out != "" {
+			t.Errorf("%v: %q, want silence", input, out)
+		}
+	}
+}
+
+func TestABarredSessionsOtherToolIsDeniedWithTheBarrierWhateverItsInputsShape(t *testing.T) {
+	pending(t)
+	tempHome(t)
+	cwd := t.TempDir()
+	runPostcheck(t, bashFailure(t, sessionS, cwd, "ssh host1 uptime", publickey))
+	out := precheckCall(t, sessionS, cwd, "mcp__docker__run", map[string]any{"command": []string{"ls", "-l"}})
+	for _, want := range []string{`"permissionDecision":"deny"`, publickey, "commit-gate clear-barrier " + sessionS} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the denial lacks %q: %q", want, out)
+		}
+	}
+}
+
+func TestThePrecheckDeniesAJudgedToolWhoseInputItCantRead(t *testing.T) {
+	tempHome(t)
+	cwd := t.TempDir()
+	for tool, input := range map[string]map[string]any{
+		"Bash":         {"command": []string{"ls"}},
+		"Monitor":      {"command": []string{"ls"}},
+		"Write":        {"file_path": 3},
+		"Edit":         {"file_path": 3},
+		"MultiEdit":    {"file_path": 3},
+		"NotebookEdit": {"notebook_path": 3},
+	} {
+		if out := precheckCall(t, sessionS, cwd, tool, input); !strings.Contains(out, `"permissionDecision":"deny"`) {
+			t.Errorf("%s %v: %q, want a denial", tool, input, out)
+		}
+	}
+}
