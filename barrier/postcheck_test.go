@@ -220,3 +220,23 @@ func TestThePostchecksMessagesNameTheFailureTheCommandAndTheClearingCommand(t *t
 		}
 	}
 }
+
+// A shell command reads the watched file however it spells the way there.
+func TestAShellCommandHoldingTheWatchedFilesNameReadsIt(t *testing.T) {
+	pending(t)
+	dir := "/private/tmp/claude-501/-Users-u-p/S/tasks"
+	login := "ssh host1 uptime"
+	for _, cmd := range []string{
+		"f=" + bgPath + "; tail -n 4 \"$f\"",
+		"D=" + dir + "; tail -3 $D/ba3d6n6jj.output | cut -c1-160",
+		"cd " + dir + " && cat ba3d6n6jj.output",
+		"for f in " + bgPath + "; do cat $f; done",
+		"while read l; do echo $l; done < " + bgPath,
+		"python3 -c 'print(open(\"" + bgPath + "\").read())'",
+	} {
+		s := NewStore(stateDir(t))
+		postcheck(t, s, ToolResult{Session: "S", Tool: "Bash", Command: login, BackgroundPath: bgPath})
+		o := postcheck(t, s, ToolResult{Session: "S", Tool: "Bash", Command: cmd, Output: publickey + "\n"})
+		t.Run(cmd, func(t *testing.T) { wantBarrier(t, s, o, "S", publickey, login) })
+	}
+}

@@ -327,3 +327,37 @@ func TestCommitGateWithNoCommandNamesClearBarrier(t *testing.T) {
 		t.Errorf("usage must name clear-barrier: %q", errStr)
 	}
 }
+
+func TestAnUnreadableBarrierDeniesAndClearBarrierLiftsIt(t *testing.T) {
+	pending(t)
+	home := tempHome(t)
+	barS(t)
+	records, err := filepath.Glob(filepath.Join(home, ".local", "state", "commit-gate", "*"+sessionS+"*"))
+	if err != nil || len(records) != 1 {
+		t.Fatalf("S's records: %v, %v; want one", records, err)
+	}
+	if err := os.WriteFile(records[0], []byte("{"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cwd := t.TempDir()
+	if denied, out := bashDenied(t, sessionS, cwd); !denied {
+		t.Errorf("a barrier that can't be read let the call through: %q", out)
+	}
+	if out, errStr, code := run(t, "", "commit-gate", "clear-barrier", sessionS, "--yes"); code != 0 {
+		t.Errorf("clear-barrier exit %d, out=%q stderr=%q; want 0", code, out, errStr)
+	}
+	if denied, out := bashDenied(t, sessionS, cwd); denied {
+		t.Errorf("S's Bash call after clear-barrier: %q, want allowed", out)
+	}
+}
+
+func TestClearBarrierRefusesAWordThatIsNoSessionID(t *testing.T) {
+	pending(t)
+	tempHome(t)
+	for _, id := range []string{"../x", "a/b"} {
+		out, errStr, code := run(t, "", "commit-gate", "clear-barrier", id, "--yes")
+		if code == 0 || !strings.Contains(errStr, "session id") {
+			t.Errorf("clear-barrier %s: exit %d, out=%q stderr=%q; want a refusal naming the session id", id, code, out, errStr)
+		}
+	}
+}

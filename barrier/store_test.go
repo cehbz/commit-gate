@@ -140,3 +140,52 @@ func TestClearingASessionWithNoBarrierSaysThereWasNone(t *testing.T) {
 		t.Errorf("Clear of a session never barred = %v, %v; want false, nil", cleared, err)
 	}
 }
+
+// A barrier names the last failure: what stands between the session and
+// going on now.
+func TestALaterFailureReplacesTheSessionsBarrier(t *testing.T) {
+	pending(t)
+	s := NewStore(stateDir(t))
+	first := Barrier{Failure: "Host key verification failed.", Command: "ssh host1 uptime", At: at}
+	second := Barrier{Failure: "sudo: a password is required", Command: "sudo true", At: at.Add(time.Minute)}
+	for _, b := range []Barrier{first, second} {
+		if err := s.Raise("S", b); err != nil {
+			t.Fatalf("Raise: %v", err)
+		}
+	}
+	if got, ok := mustGet(t, s, "S"); !ok || got.Failure != second.Failure || got.Command != second.Command || !got.At.Equal(second.At) {
+		t.Errorf("Get = %+v, %v; want %+v", got, ok, second)
+	}
+	if cleared, err := s.Clear("S"); err != nil || !cleared {
+		t.Errorf("Clear = %v, %v; want true, nil", cleared, err)
+	}
+	if b, ok := mustGet(t, s, "S"); ok {
+		t.Errorf("one Clear left a barrier: %+v", b)
+	}
+}
+
+func TestAWordThatIsNoSessionIDIsRefused(t *testing.T) {
+	pending(t)
+	dir := stateDir(t)
+	s := NewStore(dir)
+	for _, id := range []string{"", "../x", "a/b", ".", "S T"} {
+		if err := s.Raise(id, Barrier{Failure: "f", Command: "c", At: at}); err == nil {
+			t.Errorf("Raise(%q) succeeded", id)
+		}
+		if err := s.Watch(id, Watch{Path: "/t/b1.output", Command: "c"}); err == nil {
+			t.Errorf("Watch(%q) succeeded", id)
+		}
+		if _, _, err := s.Get(id); err == nil {
+			t.Errorf("Get(%q) succeeded", id)
+		}
+		if _, _, err := s.Watched(id, "/t/b1.output"); err == nil {
+			t.Errorf("Watched(%q) succeeded", id)
+		}
+		if _, err := s.Clear(id); err == nil {
+			t.Errorf("Clear(%q) succeeded", id)
+		}
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Errorf("a refused id made the state directory: %v", err)
+	}
+}
