@@ -171,7 +171,6 @@ func baseRepo(t *testing.T) string {
 }
 
 func TestAnApprovedCommitLandsOnceItsChangeIsReviewedClean(t *testing.T) {
-	pending(t)
 	reviewer := reviewerSays(t, noBreach)
 	repo := baseRepo(t)
 	writeAndAdd(t, repo, "f", "x\n")
@@ -190,7 +189,6 @@ func TestAnApprovedCommitLandsOnceItsChangeIsReviewedClean(t *testing.T) {
 
 // The rejection names the review of exactly what git was about to commit.
 func TestARejectionNamesTheReviewThatAdmitsTheCommit(t *testing.T) {
-	pending(t)
 	for _, c := range []struct {
 		what string
 		repo func(*testing.T) string
@@ -221,7 +219,6 @@ func TestARejectionNamesTheReviewThatAdmitsTheCommit(t *testing.T) {
 }
 
 func TestARejectionGivesEveryReasonAndSpendsNothing(t *testing.T) {
-	pending(t)
 	repo := baseRepo(t)
 	writeAndAdd(t, repo, "f", "x\n")
 	wantRejected(t, repo, []string{notApproved, notReviewed}, "-m", "feat: x")
@@ -236,7 +233,6 @@ func TestARejectionGivesEveryReasonAndSpendsNothing(t *testing.T) {
 }
 
 func TestFindingsBlockTheCommitUntilTheUserWaivesThem(t *testing.T) {
-	pending(t)
 	reviewer := reviewerSays(t, aBreach)
 	repo := baseRepo(t)
 	writeAndAdd(t, repo, "f", "x\n")
@@ -262,7 +258,6 @@ func TestFindingsBlockTheCommitUntilTheUserWaivesThem(t *testing.T) {
 }
 
 func TestAFailedReviewBlocksTheCommitAndIsRunAgain(t *testing.T) {
-	pending(t)
 	repo := baseRepo(t)
 	writeAndAdd(t, repo, "f", "x\n")
 	approved(t, repo, "feat: x")
@@ -280,7 +275,6 @@ func TestAFailedReviewBlocksTheCommitAndIsRunAgain(t *testing.T) {
 }
 
 func TestAWaivedFailureAdmitsTheCommit(t *testing.T) {
-	pending(t)
 	repo := baseRepo(t)
 	writeAndAdd(t, repo, "f", "x\n")
 	approved(t, repo, "feat: x")
@@ -294,7 +288,6 @@ func TestAWaivedFailureAdmitsTheCommit(t *testing.T) {
 }
 
 func TestFindingsAreReviewedAgainOnlyOnceTheSourcesChange(t *testing.T) {
-	pending(t)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	standInRules(home)
@@ -332,7 +325,6 @@ func TestFindingsAreReviewedAgainOnlyOnceTheSourcesChange(t *testing.T) {
 }
 
 func TestAResultIsForOneChangeAndOneCommit(t *testing.T) {
-	pending(t)
 	repo := baseRepo(t)
 	writeAndAdd(t, repo, "f", "x\n")
 	reviewed(t, repo)
@@ -349,7 +341,6 @@ func TestAResultIsForOneChangeAndOneCommit(t *testing.T) {
 }
 
 func TestAChangeReviewedOnAnotherParentIsReviewed(t *testing.T) {
-	pending(t)
 	repo := baseRepo(t)
 	writeAndAdd(t, repo, "g", "x\n")
 	approved(t, repo, "feat: g")
@@ -363,7 +354,6 @@ func TestAChangeReviewedOnAnotherParentIsReviewed(t *testing.T) {
 }
 
 func TestACommitThatChangesNothingOrMergesNeedsNoReview(t *testing.T) {
-	pending(t)
 	reviewer := reviewerSays(t, aBreach)
 	repo := baseRepo(t)
 	approved(t, repo, "base, reworded", "Merge side")
@@ -385,7 +375,6 @@ func TestACommitThatChangesNothingOrMergesNeedsNoReview(t *testing.T) {
 }
 
 func TestAnOptedOutRepoNeedsNoReview(t *testing.T) {
-	pending(t)
 	reviewer := reviewerSays(t, aBreach)
 	repo := baseRepo(t)
 	gitSetConfig(t, repo, "commit-gate.disabled", "true")
@@ -398,7 +387,6 @@ func TestAnOptedOutRepoNeedsNoReview(t *testing.T) {
 }
 
 func TestReviewRefusesWhatItCannotReview(t *testing.T) {
-	pending(t)
 	if _, errStr, code := runIn(t, t.TempDir(), "", "commit-gate", "review"); code != 1 || !strings.Contains(errStr, "not inside a git repository") {
 		t.Errorf("outside a repo: code=%d stderr=%q", code, errStr)
 	}
@@ -412,7 +400,6 @@ func TestReviewRefusesWhatItCannotReview(t *testing.T) {
 }
 
 func TestWaiveRefusesAChangeWithNothingToWaive(t *testing.T) {
-	pending(t)
 	repo := baseRepo(t)
 	writeAndAdd(t, repo, "f", "x\n")
 	id := changeID(t, repo)
@@ -441,7 +428,6 @@ func found(t *testing.T) (repo, id string) {
 }
 
 func TestWaiveRefusesWhenTheShellLaunchAlsoRunsSomethingElse(t *testing.T) {
-	pending(t)
 	skipUnlessSupportedPlatform(t)
 	repo, id := found(t)
 	out, code := runShellC(t, repo, "", bin+" waive "+id+" --yes; ec=$?; rm -rf /tmp/should-not-run; exit $ec")
@@ -452,7 +438,6 @@ func TestWaiveRefusesWhenTheShellLaunchAlsoRunsSomethingElse(t *testing.T) {
 }
 
 func TestWaiveWithoutConfirmationAborts(t *testing.T) {
-	pending(t)
 	repo, id := found(t)
 	cmd := exec.Command(bin, "waive", id)
 	cmd.Dir = repo
@@ -473,7 +458,6 @@ func TestWaiveWithoutConfirmationAborts(t *testing.T) {
 }
 
 func TestCommitGateWithNoCommandNamesReviewAndWaive(t *testing.T) {
-	pending(t)
 	_, errStr, _ := run(t, "", "commit-gate")
 	for _, w := range []string{"review", "waive"} {
 		if !regexp.MustCompile(`\b` + w + `\b`).MatchString(errStr) {

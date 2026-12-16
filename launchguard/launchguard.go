@@ -1,8 +1,8 @@
 // Package launchguard protects the human-only commands (commit-gate
-// approve, approve-push, approve-deploy, clear-barrier and disable) against
-// blind pastes: an agent-composed `!` command chain such as `commit-gate
-// approve && ./install.sh` would, if pasted and confirmed once, run
-// everything in the chain without individual review. Check inspects the
+// approve, approve-push, approve-deploy, clear-barrier, waive and disable)
+// against blind pastes: an agent-composed `!` command chain such as
+// `commit-gate approve && ./install.sh` would, if pasted and confirmed once,
+// run everything in the chain without individual review. Check inspects the
 // argv of the shell that launched this process (its parent, read via
 // os.Getppid()) and refuses to proceed when that launch command runs
 // anything other than `cd` and `commit-gate`.
@@ -45,7 +45,7 @@ var GetParentArgv = defaultGetParentArgv
 
 // Check inspects the launch command of the process running the command
 // word cmdName (one of "approve", "approve-push", "approve-deploy",
-// "clear-barrier", "disable") and reports whether it may proceed.
+// "clear-barrier", "waive", "disable") and reports whether it may proceed.
 func Check(cmdName string) Result {
 	argv, err := GetParentArgv()
 	return decide(cmdName, argv, err)

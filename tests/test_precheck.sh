@@ -163,5 +163,5 @@ precheck_denies_waive_and_allows_review() {
   denies "commit-gate waive 0f6c2a8e1b7d4c559e0a3d2b1c4e5f600f6c2a8e --yes" || fail 'waive not denied'
   silent "commit-gate review" "$ungated" || fail 'review false-denied'
 }
-pending precheck_denies_waive_and_allows_review
+precheck_denies_waive_and_allows_review
 echo "OK: test_precheck"

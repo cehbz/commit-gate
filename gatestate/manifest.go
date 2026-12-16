@@ -25,6 +25,19 @@ func AppendApprovals(manifestPath string, msgs []string) error {
 	return nil
 }
 
+// Approved reports whether the manifest holds an approval for hash, and
+// leaves it there.
+func Approved(manifestPath, hash string) (bool, error) {
+	raw, err := os.ReadFile(manifestPath)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return strings.Contains("\n"+string(raw), "\n"+hash+"  "), nil
+}
+
 // ConsumeApproval removes every manifest line for hash (single-use approval;
 // duplicates collapse). Atomic: temp file + rename.
 func ConsumeApproval(manifestPath, hash string) (bool, error) {

@@ -52,6 +52,11 @@ Closing any of these means expanding the threat model from rationalization to sa
   barrier, nor does a failure of `git remote update` or `git submodule update`, which aren't
   login commands.
 
+## Review gaps
+- Two reviews of one change at once, or a waive while a rerun is under way, keep the result written
+  last, so a finding or a waiver can be lost; reviewing or waiving again restores it. Not seen.
+- A review that runs out of time kills `claude` but not a process `claude` started.
+
 ## Worth investigating
 Alternatives never evaluated against the gate (README, How it differs):
 - Other commit gates and hook managers: none has been compared.

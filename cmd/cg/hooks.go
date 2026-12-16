@@ -95,14 +95,24 @@ func cmdCommitMsg(args []string) int {
 	msg := string(content)
 	hash := gatestate.CanonicalHash(msg)
 
-	if ok, _ := gatestate.ConsumeApproval(repo.ManifestPath(), hash); ok {
-		os.Remove(repo.PendingPath())
-		return 0
+	change, rejection, err := checkReviewed(repo)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "commit-gate: %s\n", err)
+		return 1
 	}
-
-	if headMsg, has := repo.HeadMessage(); has && gatestate.CanonicalHash(headMsg) == hash {
-		os.Remove(repo.PendingPath())
-		return 0
+	approved, err := gatestate.Approved(repo.ManifestPath(), hash)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "commit-gate: %s\n", err)
+		return 1
+	}
+	headMsg, has := repo.HeadMessage()
+	admitted := approved || has && gatestate.CanonicalHash(headMsg) == hash
+	if admitted && rejection == "" {
+		return admit(repo, hash, change)
+	}
+	if admitted {
+		fmt.Fprint(os.Stderr, rejection)
+		return 1
 	}
 
 	// Stage the rejected message for the human's bare `commit-gate approve`.
@@ -118,7 +128,25 @@ func cmdCommitMsg(args []string) int {
 			"Have the user run:  commit-gate approve -F <file holding this exact message>\n"+
 			"Human override:     git commit --no-verify\n",
 		subject, hash)
+	fmt.Fprint(os.Stderr, rejection)
 	return 1
+}
+
+// admit spends what let the commit through: the message's approval and the
+// change's review result.
+func admit(repo *gatestate.Repo, hash, change string) int {
+	if _, err := gatestate.ConsumeApproval(repo.ManifestPath(), hash); err != nil {
+		fmt.Fprintf(os.Stderr, "commit-gate: %s\n", err)
+		return 1
+	}
+	if change != "" {
+		if err := record(repo).Remove(change); err != nil {
+			fmt.Fprintf(os.Stderr, "commit-gate: %s\n", err)
+			return 1
+		}
+	}
+	os.Remove(repo.PendingPath())
+	return 0
 }
 
 // cmdPrePush implements the pre-push git hook.

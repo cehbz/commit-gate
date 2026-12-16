@@ -1,7 +1,7 @@
 package launchguard
 
 // MsgDeny is the refusal a human-confirmed command (commit-gate approve,
-// approve-push, approve-deploy, clear-barrier, disable) prints when the
+// approve-push, approve-deploy, clear-barrier, waive, disable) prints when the
 // shell command that launched it runs anything besides cd and commit-gate.
 // Args: the command word being guarded, the comma-joined names of what else
 // the launch chain runs, and the command word again.
