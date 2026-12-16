@@ -51,6 +51,7 @@ func TestARepoPreCommitHookRunsUnderTheGlobalGate(t *testing.T) {
 	if err := gatestate.AppendApprovals(r.ManifestPath(), []string{"feat: with pre-commit"}); err != nil {
 		t.Fatal(err)
 	}
+	reviewed(t, repo)
 	if _, errStr, code := gitCommit(t, repo, "-m", "feat: with pre-commit"); code != 0 {
 		t.Fatalf("approved commit: code=%d stderr=%q", code, errStr)
 	}
@@ -197,6 +198,7 @@ func approvedCommit(t *testing.T, repo, msg string) (string, int) {
 	if err := gatestate.AppendApprovals(r.ManifestPath(), []string{msg}); err != nil {
 		t.Fatal(err)
 	}
+	reviewed(t, repo)
 	_, errStr, code := gitCommit(t, repo, "-m", msg)
 	return errStr, code
 }

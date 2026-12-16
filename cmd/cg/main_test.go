@@ -52,9 +52,23 @@ func TestMain(m *testing.M) {
 	}
 	os.Setenv("GIT_CONFIG_GLOBAL", globalCfg)
 	os.Setenv("GIT_CONFIG_NOSYSTEM", "1")
-	// os.Exit does not run deferred funcs; remove the temp tree explicitly.
+	// Every review the suite runs reads a stand-in rules repository in a
+	// temporary home and asks a stand-in claude, which finds nothing.
+	home, err := os.MkdirTemp("", "cghome")
+	if err != nil {
+		os.RemoveAll(dir)
+		panic(err)
+	}
+	reviewer := filepath.Join(home, "reviewer")
+	os.Mkdir(reviewer, 0o755)
+	standInRules(home)
+	standInReviewer(reviewer, noBreach)
+	os.Setenv("HOME", home)
+	os.Setenv("PATH", reviewer+string(os.PathListSeparator)+os.Getenv("PATH"))
+	// os.Exit does not run deferred funcs; remove the temp trees explicitly.
 	code := m.Run()
 	os.RemoveAll(dir)
+	os.RemoveAll(home)
 	os.Exit(code)
 }
 

@@ -158,4 +158,10 @@ precheck_protects_the_state_directory_under_home() {
   printf '%s' "$out" | grep -q '"permissionDecision":"deny"' || fail 'a Write into the state directory not denied'
 }
 precheck_protects_the_state_directory_under_home
+# A waiver is the user's; a review is anyone's to run.
+precheck_denies_waive_and_allows_review() {
+  denies "commit-gate waive 0f6c2a8e1b7d4c559e0a3d2b1c4e5f600f6c2a8e --yes" || fail 'waive not denied'
+  silent "commit-gate review" "$ungated" || fail 'review false-denied'
+}
+pending precheck_denies_waive_and_allows_review
 echo "OK: test_precheck"

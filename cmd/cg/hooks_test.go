@@ -115,6 +115,7 @@ func TestCommitMsgApprovedConsumesManifestThenAmendSucceeds(t *testing.T) {
 	if err := gatestate.AppendApprovals(r.ManifestPath(), []string{msg}); err != nil {
 		t.Fatal(err)
 	}
+	reviewed(t, repo)
 
 	_, errStr, code := gitCommit(t, repo, "-m", msg)
 	if code != 0 {

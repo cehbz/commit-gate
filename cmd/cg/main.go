@@ -63,6 +63,8 @@ func runCommand(args []string) int {
 		return cmdVersion(rest)
 	case "install":
 		return cmdInstall(rest)
+	case "review":
+		return cmdReview(rest)
 	case "approve-deploy":
 		return cmdApproveDeploy(rest)
 	}

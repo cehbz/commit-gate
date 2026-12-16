@@ -22,3 +22,20 @@ gate_hooks="$(cd "$DIR/../hooks" 2>/dev/null && pwd -P)" || gate_hooks=""
 # no_global_gate: the rest of the test runs on a host whose global git
 # config names no core.hooksPath.
 no_global_gate() { : > "$GIT_CONFIG_GLOBAL"; }
+
+# stand_in_review: the rest of the test runs with a temporary home holding a
+# rules repository of one rule, and a claude first on PATH that finds nothing.
+stand_in_review() {
+  HOME="$(mktemp -d)"; export HOME
+  local kb="$HOME/.claude/knowledge"; mkdir -p "$kb" "$HOME/reviewer"
+  printf '{"instructions":"instructions.md","rules":[{"file":"rules.md"}]}\n' > "$kb/review.json"
+  echo 'Review the change.' > "$kb/instructions.md"; echo 'States what exists.' > "$kb/rules.md"
+  git init -q "$kb"; git -C "$kb" add -A
+  git -C "$kb" -c core.hooksPath=/dev/null -c user.email=t@example.com -c user.name=Test commit -q -m rules
+  cat > "$HOME/reviewer/claude" <<'CLAUDE'
+#!/bin/sh
+cat > /dev/null
+echo '{"type":"result","is_error":false,"result":"","structured_output":{"verdict":"clean","findings":[]}}'
+CLAUDE
+  chmod +x "$HOME/reviewer/claude"; export PATH="$HOME/reviewer:$PATH"
+}

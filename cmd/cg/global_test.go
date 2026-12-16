@@ -51,6 +51,7 @@ func assertGatesCommits(t *testing.T, repo string) {
 	if _, errStr, code := runIn(t, repo, "", "commit-gate", "approve", "--yes"); code != 0 {
 		t.Fatalf("approve: code=%d stderr=%q", code, errStr)
 	}
+	reviewed(t, repo)
 	if _, errStr, code := gitCommit(t, repo, "-m", "feat: never enabled"); code != 0 {
 		t.Fatalf("approved commit: code=%d stderr=%q", code, errStr)
 	}
