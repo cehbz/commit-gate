@@ -127,8 +127,6 @@ func TestAMissingSourceIsNamed(t *testing.T) {
 		{"a listed file", rulesRepo(t, map[string]string{"review.json": strings.Replace(list, "style.md", "gone.md", 1)}), "gone.md"},
 		{"a listed heading", rulesRepo(t, map[string]string{"review.json": strings.Replace(list, "Design", "Renamed", 1)}), "Renamed"},
 		{"the instructions", rulesRepo(t, map[string]string{"review.json": strings.Replace(list, "review/code.md", "review/gone.md", 1)}), "review/gone.md"},
-		{"an instructions entry", rulesRepo(t, map[string]string{"review.json": `{"rules": [{"file": "style.md"}]}`}), ""},
-		{"a rule's file", rulesRepo(t, map[string]string{"review.json": `{"instructions": "review/code.md", "rules": [{}]}`}), ""},
 	} {
 		if _, err := review.Load(m.rules, c); err == nil || !strings.Contains(err.Error(), m.want) {
 			t.Errorf("without %s: error %v, want one naming %s", m.what, err, m.want)
@@ -164,5 +162,20 @@ func TestAHashLineInACodeFenceIsNoHeading(t *testing.T) {
 	s := load(t, rules, staged(t, edited(t, nil)))
 	if len(s.Rules) != 2 || !strings.Contains(s.Rules[0].Text, "After the fence.") || strings.Contains(s.Rules[0].Text, "Terse.") {
 		t.Fatalf("rules %+v, want the whole section under Design", s.Rules)
+	}
+}
+
+func TestAListMissingAnEntryIsRefusedNamingTheEntry(t *testing.T) {
+	pending(t)
+	c := staged(t, edited(t, nil))
+	for missing, list := range map[string]string{
+		"instructions": `{"rules": [{"file": "style.md"}]}`,
+		"rules":        `{"instructions": "review/code.md"}`,
+		"file":         `{"instructions": "review/code.md", "rules": [{"heading": "Design"}]}`,
+	} {
+		_, err := review.Load(rulesRepo(t, map[string]string{"review.json": list}), c)
+		if err == nil || !strings.Contains(err.Error(), "review.json") || !strings.Contains(err.Error(), `"`+missing+`"`) {
+			t.Errorf("without %s: error %v, want one naming review.json and %q", missing, err, missing)
+		}
 	}
 }

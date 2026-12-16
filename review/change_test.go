@@ -161,3 +161,50 @@ func TestAMovedSubmoduleIsAChangeThoughItsDiffsAreIgnored(t *testing.T) {
 		t.Errorf("diff = %q, %v; want the submodule's new commit", diff, err)
 	}
 }
+
+func TestTheReviewerIsToldABinaryFileChangedWithoutItsContent(t *testing.T) {
+	pending(t)
+	d := repo(t, map[string]string{"f": "x\n"})
+	write(t, d, map[string]string{"b.png": "\x00" + strings.Repeat("one", 400), "f": "y\n"})
+	first := identity(t, staged(t, d))
+	diff, err := staged(t, d).Diff()
+	if err != nil || !strings.Contains(diff, "b.png") || !strings.Contains(diff, "+y") || strings.Contains(diff, "GIT binary patch") {
+		t.Errorf("diff = %q, %v; want the text change and b.png named without content", diff, err)
+	}
+	write(t, d, map[string]string{"b.png": "\x00" + strings.Repeat("two", 400)})
+	if second := identity(t, staged(t, d)); second == first {
+		t.Error("another content of b.png is the same change")
+	}
+}
+
+// Git slides an added block by its indentation, a choice the user can turn
+// off.
+func TestTheUsersIndentHeuristicDoesNotAlterAChange(t *testing.T) {
+	pending(t)
+	block := func(name string) string { return "// doc\nfunc " + name + "() {\n\tx()\n}\n\n" }
+	d := repo(t, map[string]string{"f": block("a") + block("c")})
+	write(t, d, map[string]string{"f": block("a") + block("b") + block("c")})
+	want := identity(t, staged(t, d))
+	git(t, d, "config", "diff.indentHeuristic", "false")
+	if id := identity(t, staged(t, d)); id != want {
+		t.Errorf("identity %s, want %s", id, want)
+	}
+}
+
+func TestGitsDiffOptionsVariableDoesNotAlterAChange(t *testing.T) {
+	pending(t)
+	d := repo(t, map[string]string{"f": lines(60, nil)})
+	write(t, d, map[string]string{"f": lines(60, map[int]string{30: "changed"})})
+	wantID := identity(t, staged(t, d))
+	wantDiff, err := staged(t, d).Diff()
+	if err != nil || wantDiff == "" {
+		t.Fatalf("diff %q, %v", wantDiff, err)
+	}
+	t.Setenv("GIT_DIFF_OPTS", "-u7")
+	if id := identity(t, staged(t, d)); id != wantID {
+		t.Errorf("identity %s, want %s", id, wantID)
+	}
+	if diff, err := staged(t, d).Diff(); diff != wantDiff {
+		t.Errorf("diff %q, %v; want %q", diff, err, wantDiff)
+	}
+}

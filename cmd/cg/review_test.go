@@ -465,3 +465,73 @@ func TestCommitGateWithNoCommandNamesReviewAndWaive(t *testing.T) {
 		}
 	}
 }
+
+// An amend keeps HEAD's message, which needs no approval; what it adds needs
+// its review all the same.
+func TestAnAmendThatKeepsItsMessageIsRejectedUntilItsChangeIsReviewed(t *testing.T) {
+	repo := baseRepo(t)
+	writeAndAdd(t, repo, "f", "x\n")
+	wantRejected(t, repo, []string{notReviewed}, "--amend", "--no-edit")
+	reviewed(t, repo)
+	wantLanded(t, repo, "--amend", "--no-edit")
+}
+
+func TestAResultThatCantBeReadBlocksTheCommit(t *testing.T) {
+	repo := baseRepo(t)
+	writeAndAdd(t, repo, "f", "x\n")
+	approved(t, repo, "feat: x")
+	reviewed(t, repo)
+	r, err := gatestate.Open(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	results, err := filepath.Glob(filepath.Join(r.ReviewsDir(), "*.json"))
+	if err != nil || len(results) != 1 {
+		t.Fatalf("results %q, %v; want one", results, err)
+	}
+	if err := os.WriteFile(results[0], []byte("{"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, errStr, code := gitCommit(t, repo, "-m", "feat: x"); code == 0 || !strings.Contains(errStr, results[0]) {
+		t.Errorf("code=%d stderr=%q, want a rejection naming %s", code, errStr, results[0])
+	}
+}
+
+func TestAChangeReviewedInOneWorktreeLandsFromAnother(t *testing.T) {
+	repo := baseRepo(t)
+	tree := filepath.Join(t.TempDir(), "worktree")
+	gitIn(t, repo, "worktree", "add", "-q", "--detach", tree)
+	for _, d := range []string{repo, tree} {
+		writeAndAdd(t, d, "f", "x\n")
+	}
+	approved(t, repo, "feat: x")
+	wantRejected(t, tree, []string{notReviewed}, "-m", "feat: x")
+	reviewed(t, repo)
+	wantLanded(t, tree, "-m", "feat: x")
+}
+
+// Findings can be settled by correcting the rule they cite, so their
+// rejection names the review to run again.
+func TestARejectionForFindingsNamesTheReviewToRunAgain(t *testing.T) {
+	pending(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	standInRules(home)
+	reviewerSays(t, aBreach)
+	repo := baseRepo(t)
+	writeAndAdd(t, repo, "f", "x\n")
+	approved(t, repo, "feat: x")
+	wantReview(t, repo, 3, nil)
+	errStr := wantRejected(t, repo, []string{breaches}, "-m", "feat: x")
+	named := regexp.MustCompile(`commit-gate review ([0-9a-f]{40,}) ([0-9a-f]{40,})`).FindStringSubmatch(errStr)
+	if named == nil {
+		t.Fatalf("stderr %q names no review", errStr)
+	}
+	reviewerSays(t, noBreach)
+	if err := os.WriteFile(filepath.Join(home, ".claude", "knowledge", "rules.md"), []byte("## Documents\nThe rule, corrected.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	commitRules(home, "the rule, corrected")
+	wantReview(t, repo, 0, named[1:], "clean")
+	wantLanded(t, repo, "-m", "feat: x")
+}
