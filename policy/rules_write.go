@@ -6,14 +6,17 @@ import (
 	"github.com/cehbz/commit-gate/shellscan"
 )
 
-// protectedClass reports whether a RESOLVED absolute path is in the protected
-// set (install dir, .git/config, native hooks, gate state, the user's global
-// git config files), and returns the matching class ("" = not protected). R4
-// always maps every class to MsgWriteTarget; R6 maps the same classes to
-// per-target edit messages.
+// protectedClass reports whether a RESOLVED absolute path is in the
+// protected set (install dir, the gate's state directory, .git/config,
+// native hooks, gate state, the user's global git config files), and returns
+// the matching class ("" = not protected). R4 always maps every class to
+// MsgWriteTarget; R6 maps the same classes to per-target edit messages.
 func protectedClass(resolved string, ctx Ctx) string {
 	if ctx.InstallDir != "" && (resolved == ctx.InstallDir || strings.HasPrefix(resolved, ctx.InstallDir+"/")) {
 		return "install"
+	}
+	if ctx.StateDir != "" && (resolved == ctx.StateDir || strings.HasPrefix(resolved, ctx.StateDir+"/")) {
+		return "statedir"
 	}
 	for _, g := range ctx.GlobalGitConfigs {
 		if resolved == g {

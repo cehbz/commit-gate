@@ -3,7 +3,6 @@ package policy
 import "testing"
 
 func TestPrecheckDeniesCommitGateClearBarrier(t *testing.T) {
-	pending(t)
 	wantDeny(t, "commit-gate clear-barrier "+session, MsgHumanOnly)
 	wantDeny(t, "commit-gate clear-barrier "+session+" --yes", MsgHumanOnly)
 	wantDeny(t, "echo hi && commit-gate clear-barrier "+session, MsgHumanOnly)

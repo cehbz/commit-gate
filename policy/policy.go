@@ -1,6 +1,7 @@
 package policy
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/cehbz/commit-gate/barrier"
@@ -9,7 +10,7 @@ import (
 
 type ToolCall struct {
 	ToolName string
-	Command  string // Bash
+	Command  string // Bash, Monitor
 	FilePath string // Write/Edit/MultiEdit/NotebookEdit
 	CWD      string
 	Session  string // Claude Code's session id
@@ -46,9 +47,18 @@ type bashRule func(inv shellscan.Invocation, tc ToolCall, ctx Ctx) (Decision, bo
 
 var bashRules = []bashRule{ruleNoVerify, ruleDisabledKey, ruleHooksPath, ruleEnvConfigInjection, ruleWriteTargets, ruleHumanOnly}
 
+// reads are the tools a session with a barrier may still call.
+var reads = map[string]bool{"Read": true, "Grep": true, "Glob": true}
+
+// Decide decides one tool call. A session with a barrier is denied every
+// tool but the reads; otherwise the shell commands of Bash and Monitor and
+// the file-editing tools are judged, and every other tool is silent.
 func Decide(tc ToolCall, ctx Ctx) Decision {
+	if ctx.Barrier != nil && !reads[tc.ToolName] {
+		return deny(fmt.Sprintf(MsgBarrier, ctx.Barrier.Command, ctx.Barrier.Failure, barrier.ClearCommand(tc.Session)))
+	}
 	switch tc.ToolName {
-	case "Bash":
+	case "Bash", "Monitor":
 		return decideBashCmd(tc, ctx)
 	case "Write", "Edit", "MultiEdit", "NotebookEdit":
 		return decideFileTool(tc, ctx) // R6
@@ -102,7 +112,7 @@ func decideFileTool(tc ToolCall, ctx Ctx) Decision {
 		return deny(MsgEditSettings)
 	}
 	switch protectedClass(resolved, ctx) {
-	case "install", "gatestate":
+	case "install", "gatestate", "statedir":
 		return deny(MsgEditGate)
 	case "githooks":
 		return deny(MsgEditHooks)

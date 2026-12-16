@@ -39,7 +39,6 @@ func everyToolCall() []ToolCall {
 }
 
 func TestASessionWithABarrierIsDeniedEveryToolButTheReads(t *testing.T) {
-	pending(t)
 	ctx := barredCtx()
 	for _, tc := range everyToolCall() {
 		d := Decide(tc, ctx)
@@ -65,7 +64,6 @@ func TestASessionWithABarrierIsDeniedEveryToolButTheReads(t *testing.T) {
 }
 
 func TestWithoutABarrierOnlyTheShellAndFileToolsAreJudged(t *testing.T) {
-	pending(t)
 	for _, tc := range everyToolCall() {
 		if d := Decide(tc, fakeCtx()); d.Kind != Silent {
 			t.Errorf("%s %q%q without a barrier: %+v, want silent", tc.ToolName, tc.Command, tc.FilePath, d)

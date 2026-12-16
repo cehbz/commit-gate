@@ -7,7 +7,6 @@ func monitor(command string) ToolCall {
 }
 
 func TestPrecheckJudgesAMonitorsShellCommandAsBashs(t *testing.T) {
-	pending(t)
 	for _, c := range []struct{ cmd, msg string }{
 		{"commit-gate approve --yes", MsgHumanOnly},
 		{"tail -f x.log & git commit --no-verify -m x", MsgNoVerify},

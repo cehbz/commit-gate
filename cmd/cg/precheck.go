@@ -8,6 +8,7 @@ import (
 	"github.com/cehbz/commit-gate/gatestate"
 	"github.com/cehbz/commit-gate/harness"
 	"github.com/cehbz/commit-gate/policy"
+	"github.com/cehbz/commit-gate/release"
 )
 
 func installDir() (string, error) {
@@ -86,6 +87,16 @@ func globalGitConfigs() []string {
 	}
 }
 
+// stateDir returns the resolved gate state directory, or "" when the home
+// directory is unknown, as globalGitConfigs returns none then.
+func stateDir() string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return ""
+	}
+	return realResolve("", release.Layout{Home: home}.State())
+}
+
 func cmdPrecheck() (code int) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -117,7 +128,7 @@ func cmdPrecheck() (code int) {
 		Command:  in.ToolInput.Command,
 		FilePath: in.Path(),
 		CWD:      cwd,
-	}, policy.Ctx{InstallDir: inst, HooksDir: hooks, GlobalGitConfigs: globalGitConfigs(), GatedCWD: gated, Resolve: realResolve})
+	}, policy.Ctx{InstallDir: inst, HooksDir: hooks, GlobalGitConfigs: globalGitConfigs(), GatedCWD: gated, StateDir: stateDir(), Resolve: realResolve})
 	switch d.Kind {
 	case policy.Deny:
 		os.Stdout.Write(harness.Deny(d.Reason))

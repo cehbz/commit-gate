@@ -11,7 +11,6 @@ func stateCtx() Ctx {
 }
 
 func TestPrecheckDeniesAShellWriteIntoTheStateDirectory(t *testing.T) {
-	pending(t)
 	for _, cmd := range []string{
 		"rm -rf ~/.local/state/commit-gate",
 		"rm ~/.local/state/commit-gate/" + session + ".json",
@@ -41,7 +40,6 @@ func TestPrecheckDeniesAShellWriteIntoTheStateDirectory(t *testing.T) {
 }
 
 func TestPrecheckDeniesAFileToolWriteIntoTheStateDirectory(t *testing.T) {
-	pending(t)
 	for _, tool := range []string{"Write", "Edit", "MultiEdit", "NotebookEdit"} {
 		for _, p := range []string{"/home/u/.local/state/commit-gate/x", "~/.local/state/commit-gate/x"} {
 			d := Decide(ToolCall{ToolName: tool, FilePath: p, CWD: "/w"}, stateCtx())

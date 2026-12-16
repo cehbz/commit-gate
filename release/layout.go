@@ -25,3 +25,7 @@ func (l Layout) OnPath() string { return filepath.Join(l.Home, ".local", "bin", 
 
 // Settings is Claude Code's settings.json.
 func (l Layout) Settings() string { return filepath.Join(l.Home, ".claude", "settings.json") }
+
+// State is the gate's state directory, where the postcheck keeps each
+// Claude Code session's barrier and watches.
+func (l Layout) State() string { return filepath.Join(l.Home, ".local", "state", "commit-gate") }
