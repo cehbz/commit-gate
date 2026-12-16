@@ -63,3 +63,32 @@ func TestOrdinaryOutputIsNotAnAuthenticationFailure(t *testing.T) {
 		t.Error("a failure line after an ordinary Permission denied was not found")
 	}
 }
+
+// A document or a test that quotes a failure text, printed beside a login
+// command, is no failure.
+func TestAQuotedFailureTextIsNotAnAuthenticationFailure(t *testing.T) {
+	pending(t)
+	for _, output := range []string{
+		"- **Authentication failure:** one of the texts `Permission denied (publickey`, `Host key verification failed`.\n",
+		`		"git@github.com: Permission denied (publickey).",`,
+		`+	publickey = "me@203.0.113.7: Permission denied (publickey,password)."`,
+		"grep -c 'sudo: a password is required' notes\n",
+		"\t\t`[ERROR] 2026/11/02 10:00:00 could not read secret 'op://v/i/f': error initializing client: authorization timeout`,\n",
+	} {
+		if got, ok := Failure(output); ok {
+			t.Errorf("Failure(%q) = %q, true; want no failure", output, got)
+		}
+	}
+	// A quote closed before the text, or opened after it, quotes something else.
+	for _, line := range []string{
+		"[ERROR] 2026/11/02 10:00:00 could not read secret 'op://v/i/f': error initializing client: authorization timeout",
+		`sign_and_send_pubkey: signing failed for ED25519 "/Users/u/.ssh/id_ed25519" from agent: communication with agent failed`,
+		`the docs say "Host key verification failed" git@github.com: Permission denied (publickey).`,
+		`the docs say "Host key verification failed"; Host key verification failed.`,
+		"the docs say `Authentication failed`; sudo: a password is required",
+	} {
+		if got, ok := Failure("\"quoted\" and \"left open\n" + line + "\n"); !ok || got != line {
+			t.Errorf("Failure with %q = %q, %v; want that line", line, got, ok)
+		}
+	}
+}
