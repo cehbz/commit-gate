@@ -91,6 +91,9 @@ Alternatives never evaluated against the gate (README, How it differs):
 ## Ergonomics
 - `commit-gate approve --plan` extracts only single-line `-m "…"` payloads; multi-line or
   trailer messages need `-F` with the `@@COMMIT-GATE-SEP@@` separator.
+- A command named by a variable (`$S/tool`) is refused even when the same command sets the
+  variable to a literal (`S=/path; $S/tool`). Resolve one that is assigned once, to a literal,
+  before its use.
 
 ## Harness (not gate code)
 - Pasting `!` commands is unreliable — often needs hand-editing before it runs, and appears
