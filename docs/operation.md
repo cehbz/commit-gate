@@ -2,10 +2,10 @@
 
 ## Install
 `commit-gate install` puts the build that runs it live and wires the host to it. It refuses, changing nothing, unless the build is up to date (`commit-gate version`), so only a build of the target goes live; it is safe to re-run. It changes these, and nothing else:
-- `~/.local/libexec/commit-gate/`: the binary `commit-gate`, replaced in one step, its `precheck` and `sessioncheck` links, and `hooks/`, a link to the binary for every name `commit-gate hook-names` prints.
+- `~/.local/libexec/commit-gate/`: the binary `commit-gate`, replaced in one step, its `precheck`, `postcheck` and `sessioncheck` links, and `hooks/`, a link to the binary for every name `commit-gate hook-names` prints.
 - The global `core.hooksPath`, set to that `hooks/` directory. A value naming another directory is reported, with the command that replaces it, and left as it is.
 - `~/.local/bin`: `commit-gate`, a link to the binary.
-- `~/.claude/settings.json`: a PreToolUse hook running `precheck` on Bash and the file-editing tools, and a SessionStart hook running `sessioncheck`, each added once; the rest of the file is kept.
+- `~/.claude/settings.json`: a PreToolUse hook running `precheck` on every tool, PostToolUse and PostToolUseFailure hooks running `postcheck` after Bash and Read, and a SessionStart hook running `sessioncheck`, each added once; an entry already running one of them is given install's matcher in place, and the rest of the file is kept.
 
 The locations are fixed under the home directory, wherever the build that runs `install` sits. A deploy runs `install` on each host. By hand it is needed only on a host with no gate to authorize a deploy, which is the Mac's first install: in the Mac's clone, with the target checked out and no uncommitted changes or untracked files, `make build && build/commit-gate install`. A deploy from the Mac reaches every other host, with an old build or none. The agent may not run `install`.
 

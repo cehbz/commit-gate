@@ -84,8 +84,8 @@ func putLive(exe string, l release.Layout) error {
 	return nil
 }
 
-// linkNames links every hook name in the hook directory, and precheck and
-// sessioncheck in the install directory, to the live binary.
+// linkNames links every hook name in the hook directory, and precheck,
+// postcheck and sessioncheck in the install directory, to the live binary.
 func linkNames(l release.Layout) error {
 	if err := os.MkdirAll(l.Hooks(), 0o755); err != nil {
 		return err
@@ -95,7 +95,7 @@ func linkNames(l release.Layout) error {
 			return err
 		}
 	}
-	for _, n := range []string{"precheck", "sessioncheck"} {
+	for _, n := range []string{"precheck", "postcheck", "sessioncheck"} {
 		if err := replaceLink("commit-gate", filepath.Join(l.Dir(), n)); err != nil {
 			return err
 		}
@@ -148,9 +148,10 @@ func gateEveryRepo(l release.Layout) error {
 	return nil
 }
 
-// addClaudeHooks adds Claude Code's PreToolUse hook running the precheck on
-// Bash and the file-editing tools, and its SessionStart hook running the
-// session check, to settings.json, each once, keeping everything else in it.
+// addClaudeHooks puts the precheck on every tool, the postcheck after Bash and
+// Read succeed or fail, and the session check into settings.json, each once;
+// an entry already running one of them gets the matcher install gives it, and
+// everything else in the file is kept.
 func addClaudeHooks(l release.Layout) error {
 	path := l.Settings()
 	settings := map[string]any{}
@@ -172,15 +173,23 @@ func addClaudeHooks(l release.Layout) error {
 		hooks = map[string]any{}
 		settings["hooks"] = hooks
 	}
-	precheck, sessioncheck := filepath.Join(l.Dir(), "precheck"), filepath.Join(l.Dir(), "sessioncheck")
-	added := addHook(hooks, "PreToolUse", precheck, map[string]any{
-		"matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit",
+	precheck := filepath.Join(l.Dir(), "precheck")
+	postcheck := filepath.Join(l.Dir(), "postcheck")
+	sessioncheck := filepath.Join(l.Dir(), "sessioncheck")
+	changed := putHook(hooks, "PreToolUse", precheck, map[string]any{
+		"matcher": "*",
 		"hooks":   []any{map[string]any{"type": "command", "command": precheck, "statusMessage": "commit-gate precheck"}},
 	})
-	added = addHook(hooks, "SessionStart", sessioncheck, map[string]any{
+	for _, event := range []string{"PostToolUse", "PostToolUseFailure"} {
+		changed = putHook(hooks, event, postcheck, map[string]any{
+			"matcher": "Bash|Read",
+			"hooks":   []any{map[string]any{"type": "command", "command": postcheck, "statusMessage": "commit-gate postcheck"}},
+		}) || changed
+	}
+	changed = putHook(hooks, "SessionStart", sessioncheck, map[string]any{
 		"hooks": []any{map[string]any{"type": "command", "command": sessioncheck}},
-	}) || added
-	if !added {
+	}) || changed
+	if !changed {
 		fmt.Printf("commit-gate: Claude Code hooks in %s\n", path)
 		return nil
 	}
@@ -199,17 +208,30 @@ func addClaudeHooks(l release.Layout) error {
 	return nil
 }
 
-// addHook appends entry to hooks[event] unless a hook there already runs
-// command, and reports whether it appended.
-func addHook(hooks map[string]any, event, command string, entry map[string]any) bool {
+// putHook makes entry hooks[event]'s entry running command. With no entry
+// there running command it appends entry; otherwise it gives that entry
+// entry's matcher, or none when entry has none, and keeps the rest of it.
+// It reports whether it changed hooks.
+func putHook(hooks map[string]any, event, command string, entry map[string]any) bool {
 	list, _ := hooks[event].([]any)
 	for _, e := range list {
 		m, _ := e.(map[string]any)
 		inner, _ := m["hooks"].([]any)
 		for _, h := range inner {
-			if hm, _ := h.(map[string]any); hm["command"] == command {
+			if hm, _ := h.(map[string]any); hm["command"] != command {
+				continue
+			}
+			want, hasWant := entry["matcher"]
+			got, hasGot := m["matcher"]
+			if hasWant == hasGot && got == want {
 				return false
 			}
+			if hasWant {
+				m["matcher"] = want
+			} else {
+				delete(m, "matcher")
+			}
+			return true
 		}
 	}
 	hooks[event] = append(list, entry)
