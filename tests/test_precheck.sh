@@ -124,4 +124,20 @@ precheck_denies_commit_gate_approve_deploy_and_install_and_leaves_version_releas
   silent "make deploy" "$ungated" || fail 'deploy of the host list false-denied'
 }
 precheck_denies_commit_gate_approve_deploy_and_install_and_leaves_version_release_and_deploy
+
+# commit-gate clear-barrier is human-only, and a wrapper doesn't hide a
+# human-only command or --no-verify.
+precheck_denies_clear_barrier_and_human_only_commands_behind_a_wrapper() {
+  denies "commit-gate clear-barrier 0f6c2a8e-1b7d-4c55-9e0a-3d2b1c4e5f60" || fail 'clear-barrier not denied'
+  denies "commit-gate clear-barrier 0f6c2a8e-1b7d-4c55-9e0a-3d2b1c4e5f60 --yes" || fail 'clear-barrier --yes not denied'
+  denies "~/.local/bin/commit-gate clear-barrier x" || fail 'clear-barrier by its path not denied'
+  denies "timeout 60 commit-gate approve" || fail 'approve behind timeout not denied'
+  denies "nohup commit-gate approve-push" || fail 'approve-push behind nohup not denied'
+  denies "env commit-gate disable" || fail 'disable behind env not denied'
+  denies "nice -n 10 commit-gate clear-barrier x --yes" || fail 'clear-barrier behind nice not denied'
+  denies "timeout 30 git commit --no-verify -m x" || fail '--no-verify behind timeout not denied'
+  reminds "timeout 30 git commit -m x" "$gated" || fail 'reminder missing on a wrapped commit in a gated repo'
+  silent "timeout 60 commit-gate status" "$ungated" || fail 'status behind timeout false-denied'
+}
+pending precheck_denies_clear_barrier_and_human_only_commands_behind_a_wrapper
 echo "OK: test_precheck"

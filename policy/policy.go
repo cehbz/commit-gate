@@ -3,6 +3,7 @@ package policy
 import (
 	"strings"
 
+	"github.com/cehbz/commit-gate/barrier"
 	"github.com/cehbz/commit-gate/shellscan"
 )
 
@@ -11,6 +12,7 @@ type ToolCall struct {
 	Command  string // Bash
 	FilePath string // Write/Edit/MultiEdit/NotebookEdit
 	CWD      string
+	Session  string // Claude Code's session id
 }
 
 type Ctx struct {
@@ -18,6 +20,8 @@ type Ctx struct {
 	HooksDir         string                        // resolved InstallDir/hooks
 	GlobalGitConfigs []string                      // resolved paths of the user's global git config files (~/.gitconfig, $XDG_CONFIG_HOME/git/config)
 	GatedCWD         bool                          // cwd's repo is gated (computed by caller)
+	StateDir         string                        // resolved gate state directory (~/.local/state/commit-gate)
+	Barrier          *barrier.Barrier              // the session's barrier, nil when it has none (computed by caller)
 	Resolve          func(cwd, path string) string // abs+symlink resolution; injected (pure fake in tests)
 }
 

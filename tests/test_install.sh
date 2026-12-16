@@ -55,8 +55,30 @@ assert_installed() {  # the build $1 is live in $L and the host is wired to it
   [ -f "$H/.claude/settings.json" ] || fail 'no ~/.claude/settings.json'
   assert_eq "$(hook_count PreToolUse "$L/precheck")" 1 'one PreToolUse hook running the precheck'
   assert_eq "$(hook_count SessionStart "$L/sessioncheck")" 1 'one SessionStart hook running the session check'
-  assert_eq "$(jq -r --arg c "$L/precheck" '.hooks.PreToolUse[] | select(any(.hooks[]?; .command == $c)) | .matcher | split("|") | contains(["Bash","Write","Edit","MultiEdit","NotebookEdit"])' "$H/.claude/settings.json")" true \
-    'the precheck runs on Bash and the file-editing tools'
+}
+
+# matcher_covers <event> <command> <tool>...: true when the matcher of
+# settings.json's <event> hook running command matches every tool named,
+# false otherwise. A matcher that is absent, empty or "*" matches every tool.
+matcher_covers() {
+  local ev="$1" c="$2"; shift 2
+  jq -r --arg c "$c" "[.hooks.$ev[]? | select(any(.hooks[]?; .command == \$c)) | .matcher
+      | if . == null or . == \"\" or . == \"*\" then true else (\$ARGS.positional - split(\"|\")) == [] end] | . == [true]" \
+    "$H/.claude/settings.json" --args "$@"
+}
+
+# assert_barrier_hooks: the postcheck runs the live binary after Bash and Read
+# succeed and fail, and the precheck runs on every tool, each once.
+assert_barrier_hooks() {
+  assert_eq "$(hook_count PreToolUse "$L/precheck")" 1 'one PreToolUse hook running the precheck'
+  assert_eq "$(matcher_covers PreToolUse "$L/precheck" Bash Write Edit Read Grep Glob Monitor Agent WebFetch mcp__x__y)" true \
+    'the precheck runs on every tool'
+  [ "$L/postcheck" -ef "$L/commit-gate" ] || fail "$L/postcheck does not run the live binary"
+  local ev
+  for ev in PostToolUse PostToolUseFailure; do
+    assert_eq "$(hook_count "$ev" "$L/postcheck")" 1 "one $ev hook running the postcheck"
+    assert_eq "$(matcher_covers "$ev" "$L/postcheck" Bash Read)" true "the postcheck runs after Bash and Read ($ev)"
+  done
 }
 
 # assert_install_refused <build> <what>: install refuses and changes nothing under home.
@@ -142,6 +164,25 @@ install_links_commit_gate_alone_in_a_fresh_bin_directory() {
   assert_eq "$(ls -A "$H/.local/bin")" commit-gate 'a fresh bin directory should hold commit-gate alone'
 }
 
+install_wires_the_postcheck_after_bash_and_read_and_the_precheck_on_every_tool() {
+  prepare; publish v1.0.0="$c1"; new_home "$pub"
+  run_install "$tmp/b1/commit-gate" || fail "install failed: $(cat "$tmp/out")"
+  assert_installed "$tmp/b1/commit-gate"
+  assert_barrier_hooks
+  run_install "$tmp/b1/commit-gate" || fail "second install failed: $(cat "$tmp/out")"
+  assert_barrier_hooks
+}
+
+install_puts_a_precheck_installed_on_bash_and_the_file_tools_on_every_tool() {
+  prepare; publish v1.0.0="$c1"; new_home "$pub"
+  mkdir -p "$H/.claude"
+  jq -n --arg c "$L/precheck" '{hooks:{PreToolUse:[{matcher:"Bash|Write|Edit|MultiEdit|NotebookEdit",hooks:[{type:"command",command:$c,statusMessage:"commit-gate precheck"}]}]}}' \
+    > "$H/.claude/settings.json"
+  run_install "$tmp/b1/commit-gate" || fail "install failed: $(cat "$tmp/out")"
+  assert_installed "$tmp/b1/commit-gate"
+  assert_barrier_hooks
+}
+
 install_refuses_an_out_of_date_build_and_changes_nothing() {
   prepare; publish v1.0.0="$c1" v1.1.0="$c2"; new_home "$pub"
   assert_install_refused "$tmp/b1/commit-gate" 'a build of an earlier release'
@@ -171,6 +212,8 @@ install_run_again_keeps_one_hooks_path_and_one_of_each_claude_hook
 install_reads_an_included_global_hooks_path_naming_the_gate_as_set
 install_keeps_the_rest_of_claude_settings
 install_links_commit_gate_alone_in_a_fresh_bin_directory
+pending install_wires_the_postcheck_after_bash_and_read_and_the_precheck_on_every_tool
+pending install_puts_a_precheck_installed_on_bash_and_the_file_tools_on_every_tool
 install_refuses_an_out_of_date_build_and_changes_nothing
 install_refuses_a_dirty_build_and_changes_nothing
 install_refuses_when_the_target_cant_be_read_and_changes_nothing
