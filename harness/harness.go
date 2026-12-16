@@ -13,11 +13,16 @@ type ToolInput struct {
 	NotebookPath string `json:"notebook_path"`
 }
 
+// PreToolUseInput is Claude Code's PreToolUse hook input. Each tool shapes
+// its own tool_input, so one that doesn't decode as a ToolInput leaves the
+// rest of the input readable and its error in ToolInputErr, for the caller
+// to weigh by the tool.
 type PreToolUseInput struct {
-	SessionID string    `json:"session_id"`
-	ToolName  string    `json:"tool_name"`
-	ToolInput ToolInput `json:"tool_input"`
-	CWD       string    `json:"cwd"`
+	SessionID    string    `json:"session_id"`
+	ToolName     string    `json:"tool_name"`
+	ToolInput    ToolInput `json:"-"`
+	ToolInputErr error     `json:"-"`
+	CWD          string    `json:"cwd"`
 }
 
 // Path returns the file path for file-tool calls (file_path, else notebook_path).
@@ -29,9 +34,23 @@ func (in PreToolUseInput) Path() string {
 }
 
 func ParseInput(r io.Reader) (PreToolUseInput, error) {
-	var in PreToolUseInput
-	err := json.NewDecoder(r).Decode(&in)
+	var raw struct {
+		PreToolUseInput
+		ToolInput json.RawMessage `json:"tool_input"`
+	}
+	err := json.NewDecoder(r).Decode(&raw)
+	in := raw.PreToolUseInput
+	in.ToolInputErr = decodeToolShaped(raw.ToolInput, &in.ToolInput)
 	return in, err
+}
+
+// decodeToolShaped decodes a field whose shape is the tool's own into v; an
+// absent or null one leaves v as it is.
+func decodeToolShaped(raw json.RawMessage, v any) error {
+	if len(raw) == 0 || string(raw) == "null" {
+		return nil
+	}
+	return json.Unmarshal(raw, v)
 }
 
 type denyOut struct {
@@ -124,22 +143,15 @@ func ParsePostInput(r io.Reader) (PostToolUseInput, error) {
 // Bash decodes a Bash call's tool_response; a failing call has none.
 func (in PostToolUseInput) Bash() (BashResponse, error) {
 	var b BashResponse
-	err := decodeResponse(in.ToolResponse, &b)
+	err := decodeToolShaped(in.ToolResponse, &b)
 	return b, err
 }
 
 // Read decodes a Read call's tool_response; a failing call has none.
 func (in PostToolUseInput) Read() (ReadResponse, error) {
 	var r ReadResponse
-	err := decodeResponse(in.ToolResponse, &r)
+	err := decodeToolShaped(in.ToolResponse, &r)
 	return r, err
-}
-
-func decodeResponse(raw json.RawMessage, v any) error {
-	if len(raw) == 0 || string(raw) == "null" {
-		return nil
-	}
-	return json.Unmarshal(raw, v)
 }
 
 type postOut struct {

@@ -31,18 +31,11 @@ var sessionID = regexp.MustCompile(`^[A-Za-z0-9-]+$`)
 
 // ErrNotSession is wrapped by the error every Store method returns for a
 // word that is not a session id.
-var ErrNotSession = errors.New("not a session id")
-
-// notSession is the refusal of a word that is no session id; it is
-// ErrNotSession.
-type notSession struct{ word string }
-
-func (e notSession) Error() string        { return fmt.Sprintf("barrier: %q is not a session id", e.word) }
-func (e notSession) Is(target error) bool { return target == ErrNotSession }
+var ErrNotSession = errors.New("is not a session id")
 
 func checkSession(session string) error {
 	if !sessionID.MatchString(session) {
-		return notSession{session}
+		return fmt.Errorf("barrier: %q %w", session, ErrNotSession)
 	}
 	return nil
 }
@@ -125,7 +118,7 @@ func (s Store) WatchNamedIn(session, text string) (Watch, bool, error) {
 	}
 	for _, e := range entries {
 		name, ok := strings.CutSuffix(e.Name(), ".json")
-		if !ok || strings.HasPrefix(e.Name(), ".tmp-") || !strings.Contains(text, name) {
+		if !ok || !strings.Contains(text, name) {
 			continue
 		}
 		found, err := readJSON(filepath.Join(s.watchesDir(session), e.Name()), &w)

@@ -106,6 +106,9 @@ func cmdPrecheck() (code int) {
 		}
 	}()
 	in, err := harness.ParseInput(os.Stdin)
+	if err == nil && policy.Judges(in.ToolName) {
+		err = in.ToolInputErr
+	}
 	if err != nil {
 		os.Stdout.Write(harness.Deny("commit-gate: unreadable hook input; denied fail-closed"))
 		return 0

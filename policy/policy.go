@@ -50,21 +50,30 @@ var bashRules = []bashRule{ruleNoVerify, ruleDisabledKey, ruleHooksPath, ruleEnv
 // reads are the tools a session with a barrier may still call.
 var reads = map[string]bool{"Read": true, "Grep": true, "Glob": true}
 
+// judges holds the tools the policy judges, each with what decides its calls.
+var judges = map[string]func(ToolCall, Ctx) Decision{
+	"Bash": decideBashCmd, "Monitor": decideBashCmd,
+	"Write": decideFileTool, "Edit": decideFileTool, "MultiEdit": decideFileTool, "NotebookEdit": decideFileTool, // R6
+}
+
+// Judges reports whether the policy judges tool's calls, and so needs to
+// read their input.
+func Judges(tool string) bool {
+	_, ok := judges[tool]
+	return ok
+}
+
 // Decide decides one tool call. A session with a barrier is denied every
-// tool but the reads; otherwise the shell commands of Bash and Monitor and
-// the file-editing tools are judged, and every other tool is silent.
+// tool but the reads; otherwise a tool the policy judges is judged, and
+// every other tool is silent.
 func Decide(tc ToolCall, ctx Ctx) Decision {
 	if ctx.Barrier != nil && !reads[tc.ToolName] {
 		return deny(fmt.Sprintf(MsgBarrier, ctx.Barrier.Command, ctx.Barrier.Failure, barrier.ClearCommand(tc.Session)))
 	}
-	switch tc.ToolName {
-	case "Bash", "Monitor":
-		return decideBashCmd(tc, ctx)
-	case "Write", "Edit", "MultiEdit", "NotebookEdit":
-		return decideFileTool(tc, ctx) // R6
-	default:
-		return silent()
+	if judge, ok := judges[tc.ToolName]; ok {
+		return judge(tc, ctx)
 	}
+	return silent()
 }
 
 func decideBashCmd(tc ToolCall, ctx Ctx) Decision {

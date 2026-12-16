@@ -87,7 +87,7 @@ func (r *Result) add(inv Invocation, depth int) {
 			}
 		}
 	}
-	if w, ok := wrapped(inv); ok {
+	if w, ok := inv.wrapped(); ok {
 		r.add(w, depth)
 	}
 }

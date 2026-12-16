@@ -51,7 +51,7 @@ var wrappers = map[string]wrapper{
 // environment). The wrapped invocation carries inv's prefix assignments and
 // the wrapper's own NAME=value words, since a wrapper passes its
 // environment on.
-func wrapped(inv Invocation) (Invocation, bool) {
+func (inv Invocation) wrapped() (Invocation, bool) {
 	w, ok := wrappers[Basename(inv.Name)]
 	if !ok || !inv.HasCommand {
 		return Invocation{}, false

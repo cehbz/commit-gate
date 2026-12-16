@@ -352,7 +352,6 @@ func TestClearBarrierRefusesAWordThatIsNoSessionID(t *testing.T) {
 // An MCP tool names and shapes its input as it likes, so a field the precheck
 // reads in its own tools can hold anything there.
 func TestThePrecheckIsSilentForAnotherToolWhateverItsInputsShape(t *testing.T) {
-	pending(t)
 	tempHome(t)
 	cwd := t.TempDir()
 	for _, input := range []map[string]any{
@@ -368,7 +367,6 @@ func TestThePrecheckIsSilentForAnotherToolWhateverItsInputsShape(t *testing.T) {
 }
 
 func TestABarredSessionsOtherToolIsDeniedWithTheBarrierWhateverItsInputsShape(t *testing.T) {
-	pending(t)
 	tempHome(t)
 	cwd := t.TempDir()
 	runPostcheck(t, bashFailure(t, sessionS, cwd, "ssh host1 uptime", publickey))

@@ -9,8 +9,8 @@ deliberate indirection (sabotage), outside the rationalization threat model:
 - Wrappers outside the followed set: the precheck follows `timeout`, `env`, `nice`, `nohup`,
   `caffeinate`, `stdbuf`, `xargs` and `sudo` to the command they run, and no other.
   `ssh <host> commit-gate install` runs a human-only command on another host; `watch`, `flock`,
-  `parallel`, `script -c`, `find -exec` and `env -S '…'` (a split string isn't parsed) run a
-  command the precheck doesn't see.
+  `parallel`, `script -c`, `find -exec`, `command`, `exec` and `env -S '…'` (a split string
+  isn't parsed) run a command the precheck doesn't see.
 - Combined short flags: `bash -lc '…'` is not recognized as a `-c` payload.
 - Whole-`.git` destruction: `rm -rf .git` is not blocked — it destroys history, so it is
   sabotage rather than a way to sneak a commit past the gate.
@@ -46,6 +46,11 @@ Closing any of these means expanding the threat model from rationalization to sa
 ## Barrier gaps
 - Output a Monitor tool delivers arrives as notifications, which no hook was seen to read, so an
   authentication failure in it raises no barrier.
+- A watched file read through a glob or a variable (`cat tasks/*.output`), or by Grep, raises no
+  barrier: the command's text doesn't hold the file's name, and the postcheck doesn't run on Grep.
+- An ssh failure that lists no publickey method (`Permission denied (password)`) raises no
+  barrier, nor does a failure of `git remote update` or `git submodule update`, which aren't
+  login commands.
 
 ## Worth investigating
 Alternatives never evaluated against the gate (README, How it differs):

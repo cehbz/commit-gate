@@ -1,11 +1,11 @@
 // Package launchguard protects the human-only commands (commit-gate
-// approve, approve-push, approve-deploy, clear-barrier and disable) against blind pastes:
-// an agent-composed `!` command chain such as `commit-gate approve &&
-// ./install.sh` would, if pasted and confirmed once, run everything in the
-// chain without individual review. Check inspects the argv of the shell
-// that launched this process (its parent, read via os.Getppid()) and
-// refuses to proceed when that launch command runs anything other than
-// `cd` and `commit-gate`.
+// approve, approve-push, approve-deploy, clear-barrier and disable) against
+// blind pastes: an agent-composed `!` command chain such as `commit-gate
+// approve && ./install.sh` would, if pasted and confirmed once, run
+// everything in the chain without individual review. Check inspects the
+// argv of the shell that launched this process (its parent, read via
+// os.Getppid()) and refuses to proceed when that launch command runs
+// anything other than `cd` and `commit-gate`.
 //
 // This is not a defense against an adversary who controls the parent
 // process's argv — it guards against an honest human pasting a chain they
