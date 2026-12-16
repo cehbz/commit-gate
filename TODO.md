@@ -51,6 +51,8 @@ Closing any of these means expanding the threat model from rationalization to sa
 - An ssh failure that lists no publickey method (`Permission denied (password)`) raises no
   barrier, nor does a failure of `git remote update` or `git submodule update`, which aren't
   login commands.
+- A failure printed inside quotes, or after an unpaired apostrophe on its line, raises no barrier.
+  A quoted failure text after an unpaired apostrophe (`don't grep 'Host key…'`) still raises one.
 
 ## Review gaps
 - Two reviews of one change at once, or a waive while a rerun is under way, keep the result written

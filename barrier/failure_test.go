@@ -67,7 +67,6 @@ func TestOrdinaryOutputIsNotAnAuthenticationFailure(t *testing.T) {
 // A document or a test that quotes a failure text, printed beside a login
 // command, is no failure.
 func TestAQuotedFailureTextIsNotAnAuthenticationFailure(t *testing.T) {
-	pending(t)
 	for _, output := range []string{
 		"- **Authentication failure:** one of the texts `Permission denied (publickey`, `Host key verification failed`.\n",
 		`		"git@github.com: Permission denied (publickey).",`,

@@ -31,16 +31,28 @@ var failureTexts = []string{
 }
 
 // Failure returns the line of output that holds one of the gate's failure
-// texts, and whether there is one.
+// texts outside quotes, and whether there is one.
 func Failure(output string) (line string, ok bool) {
 	for _, l := range strings.Split(output, "\n") {
 		for _, t := range failureTexts {
-			if strings.Contains(l, t) {
-				return strings.TrimRight(l, "\r"), true
+			for i := range l {
+				if strings.HasPrefix(l[i:], t) && !leavesQuoteOpen(l[:i]) {
+					return strings.TrimRight(l, "\r"), true
+				}
 			}
 		}
 	}
 	return "", false
+}
+
+// leavesQuoteOpen reports whether s opens a quote it doesn't close.
+func leavesQuoteOpen(s string) bool {
+	for _, q := range []string{`"`, "'", "`"} {
+		if strings.Count(s, q)%2 == 1 {
+			return true
+		}
+	}
+	return false
 }
 
 // loginPrograms authenticate to something whatever their arguments; git
