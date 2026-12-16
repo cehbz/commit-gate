@@ -1,7 +1,6 @@
 package barrier
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -9,6 +8,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/cehbz/commit-gate/internal/wholefile"
 )
 
 // Store holds every session's barriers and watches in the gate's state
@@ -19,6 +20,10 @@ import (
 type Store struct {
 	dir string
 }
+
+// dirMode is the mode of the directories the store makes: the records hold
+// command lines, so only the user reads them.
+const dirMode = 0o700
 
 // NewStore returns the store kept in dir, the gate's state directory.
 func NewStore(dir string) Store {
@@ -57,7 +62,7 @@ func (s Store) Raise(session string, b Barrier) error {
 	if err := checkSession(session); err != nil {
 		return err
 	}
-	return writeJSON(s.barrierPath(session), b)
+	return wholefile.WriteJSON(s.barrierPath(session), b, dirMode)
 }
 
 // Get returns session's barrier, and whether it has one.
@@ -66,7 +71,7 @@ func (s Store) Get(session string) (Barrier, bool, error) {
 	if err := checkSession(session); err != nil {
 		return b, false, err
 	}
-	ok, err := readJSON(s.barrierPath(session), &b)
+	ok, err := wholefile.ReadJSON(s.barrierPath(session), &b)
 	return b, ok, err
 }
 
@@ -88,7 +93,7 @@ func (s Store) Watch(session string, w Watch) error {
 	if err := checkSession(session); err != nil {
 		return err
 	}
-	return writeJSON(s.watchPath(session, w.Path), w)
+	return wholefile.WriteJSON(s.watchPath(session, w.Path), w, dirMode)
 }
 
 // Watched returns session's watch of the file at path, and whether there
@@ -98,7 +103,7 @@ func (s Store) Watched(session, path string) (Watch, bool, error) {
 	if err := checkSession(session); err != nil {
 		return w, false, err
 	}
-	ok, err := readJSON(s.watchPath(session, path), &w)
+	ok, err := wholefile.ReadJSON(s.watchPath(session, path), &w)
 	return w, ok, err
 }
 
@@ -121,54 +126,10 @@ func (s Store) WatchNamedIn(session, text string) (Watch, bool, error) {
 		if !ok || !strings.Contains(text, name) {
 			continue
 		}
-		found, err := readJSON(filepath.Join(s.watchesDir(session), e.Name()), &w)
+		found, err := wholefile.ReadJSON(filepath.Join(s.watchesDir(session), e.Name()), &w)
 		if err != nil || found {
 			return w, found, err
 		}
 	}
 	return Watch{}, false, nil
-}
-
-// readJSON decodes the file at path into v. A missing file, or a missing
-// state directory, reports false and no error.
-func readJSON(path string, v any) (bool, error) {
-	b, err := os.ReadFile(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	if err := json.Unmarshal(b, v); err != nil {
-		return false, fmt.Errorf("%s: %w", path, err)
-	}
-	return true, nil
-}
-
-// writeJSON writes v to path in one step, a temporary file beside it
-// renamed over it, so a reader sees the old record or the new one. It makes
-// the directories it needs; the records hold command lines, so only the
-// user reads them (directories 0700, files 0600).
-func writeJSON(path string, v any) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(dir, ".tmp-")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp.Name()) // gone once renamed
-	if _, err := tmp.Write(b); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	return os.Rename(tmp.Name(), path)
 }

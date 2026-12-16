@@ -56,6 +56,12 @@ Closing any of these means expanding the threat model from rationalization to sa
 - Two reviews of one change at once, or a waive while a rerun is under way, keep the result written
   last, so a finding or a waiver can be lost; reviewing or waiving again restores it. Not seen.
 - A review that runs out of time kills `claude` but not a process `claude` started.
+- What is added by hand while finishing a merge lands unreviewed, since a merge's change needs no
+  review.
+- A rebase's resolved conflict, like the other replays listed above, lands with no review.
+- A commit that fails after the commit check (signing, a ref another session moved) has already
+  spent its approval and its review or waiver.
+- A change too large for the reviewer is a failed review and needs a waiver.
 
 ## Worth investigating
 Alternatives never evaluated against the gate (README, How it differs):

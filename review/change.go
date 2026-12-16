@@ -8,7 +8,9 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"slices"
 	"strings"
 )
 
@@ -19,10 +21,13 @@ type Change struct {
 	Tree string // tree
 }
 
-// git runs git in dir with stdin and returns its output.
+// git runs git in dir with stdin and returns its output. It leaves
+// GIT_DIFF_OPTS out of the environment, which would override the diff's
+// lines of context.
 func git(dir, stdin string, args ...string) (string, error) {
 	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
 	cmd.Stdin = strings.NewReader(stdin)
+	cmd.Env = slices.DeleteFunc(os.Environ(), func(kv string) bool { return strings.HasPrefix(kv, "GIT_DIFF_OPTS=") })
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	if err := cmd.Run(); err != nil {
@@ -80,19 +85,23 @@ func Between(dir, base, to string) (Change, error) {
 	return Change{Dir: dir, Base: b, Tree: t}, nil
 }
 
-// diff is the change with context lines of context. diff-tree is plumbing
-// and ignores most of the user's diff settings; the options override those
-// it obeys, .gitmodules' leave to ignore a submodule among them.
-func (c Change) diff(context int) (string, error) {
-	return git(c.Dir, "", "-c", "core.quotePath=true", "-c", "diff.suppressBlankEmpty=false",
-		"diff-tree", "-r", "-p", "--binary", "--full-index", "--no-color", "--no-ext-diff", "--no-textconv",
-		"--no-renames", "--ignore-submodules=none", "--diff-algorithm=myers", "--src-prefix=a/", "--dst-prefix=b/", fmt.Sprintf("-U%d", context), c.Base, c.Tree)
+// diff is the change as git diff-tree prints it with options. diff-tree is
+// plumbing and ignores most of the user's diff settings; the options given
+// here override those it obeys, .gitmodules' leave to ignore a submodule
+// among them, but for a diff driver that git attributes name and the user
+// configures: its xfuncname picks the text after a hunk's @@, which the
+// identity leaves out, and its binary says whether a file is one.
+func (c Change) diff(options ...string) (string, error) {
+	args := []string{"-c", "core.quotePath=true", "-c", "diff.suppressBlankEmpty=false",
+		"diff-tree", "-r", "-p", "--full-index", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames",
+		"--ignore-submodules=none", "--diff-algorithm=myers", "--indent-heuristic", "--src-prefix=a/", "--dst-prefix=b/"}
+	return git(c.Dir, "", append(append(args, options...), c.Base, c.Tree)...)
 }
 
 // Identity names the change by its content, the same on any parent. It is ""
 // for an empty change.
 func (c Change) Identity() (string, error) {
-	d, err := c.diff(3)
+	d, err := c.diff("-U3", "--binary")
 	if err != nil {
 		return "", err
 	}
@@ -107,5 +116,21 @@ func (c Change) Identity() (string, error) {
 	return id, nil
 }
 
-// Diff is the change as the reviewer reads it, with ten lines of context.
-func (c Change) Diff() (string, error) { return c.diff(10) }
+// Diff is the change as the reviewer reads it, with ten lines of context. Of
+// a binary file it says only that it changed.
+func (c Change) Diff() (string, error) { return c.diff("-U10") }
+
+// model is the Model section of the DESIGN.md the change leaves, "" when
+// there is none.
+func (c Change) model() (string, error) {
+	names, err := git(c.Dir, "", "ls-tree", "--name-only", "--full-tree", c.Tree, "--", "DESIGN.md")
+	if err != nil || names == "" {
+		return "", err
+	}
+	text, err := git(c.Dir, "", "show", c.Tree+":DESIGN.md")
+	if err != nil {
+		return "", err
+	}
+	text, _ = section(text, "Model")
+	return text, nil
+}

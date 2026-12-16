@@ -166,7 +166,6 @@ func TestAHashLineInACodeFenceIsNoHeading(t *testing.T) {
 }
 
 func TestAListMissingAnEntryIsRefusedNamingTheEntry(t *testing.T) {
-	pending(t)
 	c := staged(t, edited(t, nil))
 	for missing, list := range map[string]string{
 		"instructions": `{"rules": [{"file": "style.md"}]}`,

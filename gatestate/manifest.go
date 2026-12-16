@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/cehbz/commit-gate/internal/wholefile"
 )
 
 func AppendApprovals(manifestPath string, msgs []string) error {
@@ -39,7 +41,7 @@ func Approved(manifestPath, hash string) (bool, error) {
 }
 
 // ConsumeApproval removes every manifest line for hash (single-use approval;
-// duplicates collapse). Atomic: temp file + rename.
+// duplicates collapse).
 func ConsumeApproval(manifestPath, hash string) (bool, error) {
 	raw, err := os.ReadFile(manifestPath)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -63,21 +65,14 @@ func ConsumeApproval(manifestPath, hash string) (bool, error) {
 	if !matched {
 		return false, nil
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(manifestPath), ".approved.*")
-	if err != nil {
-		return false, err
-	}
 	content := ""
 	if len(kept) > 0 {
 		content = strings.Join(kept, "\n") + "\n"
 	}
-	if _, err := tmp.WriteString(content); err != nil {
-		tmp.Close()
-		os.Remove(tmp.Name())
+	if err := wholefile.Write(manifestPath, []byte(content)); err != nil {
 		return false, err
 	}
-	tmp.Close()
-	return true, os.Rename(tmp.Name(), manifestPath)
+	return true, nil
 }
 
 func ApprovedSubjects(manifestPath string) ([]string, error) {

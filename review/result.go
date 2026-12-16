@@ -1,11 +1,14 @@
 package review
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
+
+	"github.com/cehbz/commit-gate/gatestate"
+	"github.com/cehbz/commit-gate/internal/wholefile"
 )
 
 // State is what a review came to.
@@ -39,49 +42,41 @@ type Result struct {
 // Admits reports whether the result lets its change be committed.
 func (r Result) Admits() bool { return r.State == Clean || r.Waived }
 
+// Describe is the result of change as the user and the agent read it.
+func (r Result) Describe(change string) string {
+	var b strings.Builder
+	state := string(r.State)
+	if r.Waived {
+		state += ", waived"
+	}
+	fmt.Fprintf(&b, "change %s: %s\n", change, state)
+	if r.Reason != "" {
+		fmt.Fprintf(&b, "  %s\n", r.Reason)
+	}
+	for _, f := range r.Findings {
+		fmt.Fprintf(&b, "%s:%d\n  rule: %s\n  what: %s\n  fix : %s\n", f.File, f.Line, f.Rule, f.What, f.Fix)
+	}
+	return b.String()
+}
+
 // Record keeps the result of each change reviewed and not yet committed, one
 // file per change in Dir.
 type Record struct{ Dir string }
+
+// RecordOf is repo's review record.
+func RecordOf(repo *gatestate.Repo) Record { return Record{Dir: repo.ReviewsDir()} }
 
 func (rec Record) path(change string) string { return filepath.Join(rec.Dir, change+".json") }
 
 // Get returns the change's result; ok is false when it has none.
 func (rec Record) Get(change string) (r Result, ok bool, err error) {
-	b, err := os.ReadFile(rec.path(change))
-	if os.IsNotExist(err) {
-		return Result{}, false, nil
-	}
-	if err != nil {
-		return Result{}, false, err
-	}
-	if err := json.Unmarshal(b, &r); err != nil {
-		return Result{}, false, fmt.Errorf("%s: %w", rec.path(change), err)
-	}
-	return r, true, nil
+	ok, err = wholefile.ReadJSON(rec.path(change), &r)
+	return r, ok, err
 }
 
-// Put replaces the change's result, whole, through a rename.
+// Put replaces the change's result.
 func (rec Record) Put(change string, r Result) error {
-	b, err := json.Marshal(r)
-	if err != nil {
-		return err
-	}
-	if err := os.MkdirAll(rec.Dir, 0o755); err != nil {
-		return err
-	}
-	f, err := os.CreateTemp(rec.Dir, "tmp-")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(f.Name())
-	_, err = f.Write(b)
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		return err
-	}
-	return os.Rename(f.Name(), rec.path(change))
+	return wholefile.WriteJSON(rec.path(change), r, 0o755)
 }
 
 // Remove drops the change's result; a change with none is no error.

@@ -33,7 +33,7 @@ A review needs two things on the host: `claude` on PATH, logged in (a login kept
 
     {
       "instructions": "review/instructions.md",
-      "rules": [{"file": "user-profile.md", "heading": "Design preferences"}, {"file": "style.md"}],
+      "rules": [{"file": "user-profile.md", "heading": "Design preferences"}, {"file": "STYLE-GUIDE.md"}],
       "self": {"instructions": "review/kb-instructions.md", "rules": []}
     }
 

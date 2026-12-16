@@ -27,6 +27,23 @@ type selection struct {
 	} `json:"rules"`
 }
 
+// missing names the key the selection lacks, quoted, or is "" when it has
+// all it needs.
+func (s selection) missing() string {
+	switch {
+	case s.Instructions == "":
+		return `"instructions"`
+	case s.Rules == nil:
+		return `"rules"`
+	}
+	for i, r := range s.Rules {
+		if r.File == "" {
+			return fmt.Sprintf(`"file" in rule %d`, i+1)
+		}
+	}
+	return ""
+}
+
 // Rule is one of the user's rules: a file of the rules repository, or the
 // section of it under one heading.
 type Rule struct {
@@ -46,13 +63,14 @@ type Sources struct {
 // the change leaves it.
 func Load(rules string, c Change) (Sources, error) {
 	committed := func(file string) (string, error) { return git(rules, "", "cat-file", "blob", "HEAD:"+file) }
+	where := listFile + " in " + rules
 	text, err := committed(listFile)
 	if err != nil {
 		return Sources{}, err
 	}
 	var l list
 	if err := json.Unmarshal([]byte(text), &l); err != nil {
-		return Sources{}, fmt.Errorf("%s in %s: %w", listFile, rules, err)
+		return Sources{}, fmt.Errorf("%s: %w", where, err)
 	}
 	sel := l.selection
 	if l.Self != nil {
@@ -61,8 +79,11 @@ func Load(rules string, c Change) (Sources, error) {
 			return Sources{}, err
 		}
 		if own {
-			sel = *l.Self
+			sel, where = *l.Self, `"self" of `+where
 		}
+	}
+	if m := sel.missing(); m != "" {
+		return Sources{}, fmt.Errorf("%s has no %s", where, m)
 	}
 	var s Sources
 	if s.Instructions, err = committed(sel.Instructions); err != nil {
@@ -81,7 +102,7 @@ func Load(rules string, c Change) (Sources, error) {
 		}
 		s.Rules = append(s.Rules, Rule{File: r.File, Text: text})
 	}
-	s.Model, err = model(c)
+	s.Model, err = c.model()
 	return s, err
 }
 
@@ -97,21 +118,6 @@ func sameRepo(a, b string) (bool, error) {
 		return false, err
 	}
 	return ra.Common == rb.Common, nil
-}
-
-// model is the Model section of the DESIGN.md the change leaves, "" when
-// there is none.
-func model(c Change) (string, error) {
-	names, err := git(c.Dir, "", "ls-tree", "--name-only", "--full-tree", c.Tree, "--", "DESIGN.md")
-	if err != nil || names == "" {
-		return "", err
-	}
-	text, err := git(c.Dir, "", "show", c.Tree+":DESIGN.md")
-	if err != nil {
-		return "", err
-	}
-	text, _ = section(text, "Model")
-	return text, nil
 }
 
 // section is the part of a Markdown text under heading, its own line

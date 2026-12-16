@@ -4,6 +4,7 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"os"
@@ -72,41 +73,24 @@ func cmdReview(args []string) int {
 		return dieApprove("%s", err)
 	}
 	by := review.Reviewer{Dir: filepath.Join(release.Layout{Home: home}.State(), "reviewer"), Limit: reviewLimit}
-	r, err := record(repo).Review(c, filepath.Join(home, ".claude", "knowledge"), by)
+	r, err := review.RecordOf(repo).Review(c, filepath.Join(home, ".claude", "knowledge"), by)
 	if err != nil {
 		return dieApprove("%s", err)
 	}
-	fmt.Print(describe(id, r))
-	switch {
-	case r.Admits():
+	fmt.Print(r.Describe(id))
+	if r.Admits() {
 		return 0
-	case r.State == review.Found:
+	}
+	fmt.Print(waiveLine(id))
+	if r.State == review.Found {
 		return exitFindings
 	}
 	return exitFailed
 }
 
-// record is the repo's review record.
-func record(repo *gatestate.Repo) review.Record { return review.Record{Dir: repo.ReviewsDir()} }
-
-// describe is a change's result as the user and the agent read it.
-func describe(id string, r review.Result) string {
-	var b strings.Builder
-	state := string(r.State)
-	if r.Waived {
-		state += ", waived"
-	}
-	fmt.Fprintf(&b, "change %s: %s\n", id, state)
-	if r.Reason != "" {
-		fmt.Fprintf(&b, "  %s\n", r.Reason)
-	}
-	for _, f := range r.Findings {
-		fmt.Fprintf(&b, "%s:%d\n  rule: %s\n  what: %s\n  fix : %s\n", f.File, f.Line, f.Rule, f.What, f.Fix)
-	}
-	if !r.Admits() {
-		fmt.Fprintf(&b, "To commit it as it is, have the user run:  commit-gate waive %s\n", id)
-	}
-	return b.String()
+// waiveLine tells how the user can commit change as it is.
+func waiveLine(change string) string {
+	return "To commit it as it is, have the user run:  commit-gate waive " + change + "\n"
 }
 
 // changeID is the form of a change's identity, a git object name's.
@@ -127,7 +111,7 @@ func cmdWaive(args []string) int {
 	if err != nil {
 		return dieApprove("not inside a git repository")
 	}
-	rec := record(repo)
+	rec := review.RecordOf(repo)
 	r, ok, err := rec.Get(id)
 	switch {
 	case err != nil:
@@ -137,9 +121,13 @@ func cmdWaive(args []string) int {
 	case r.State == review.Clean:
 		return dieApprove("the review of change %s is clean; there is nothing to waive", id)
 	}
-	fmt.Print(describe(id, r))
+	fmt.Print(r.Describe(id))
 	if !hasYes(args[1:]) {
-		if err := confirm.Confirm(fmt.Sprintf("commit-gate — commit this change despite its review?\n%s", describe(id, r))); err != nil {
+		despite := "failed review"
+		if r.State == review.Found {
+			despite = fmt.Sprintf("%d finding(s)", len(r.Findings))
+		}
+		if err := confirm.Confirm(fmt.Sprintf("commit-gate — commit change %s despite its %s?", id, despite)); err != nil {
 			return dieApprove("%s", err)
 		}
 	}
@@ -152,8 +140,9 @@ func cmdWaive(args []string) int {
 }
 
 // checkReviewed asks whether the change git is about to commit in repo may
-// land: "" with the identity its result is kept under when it may, "" when
-// it needs none, and otherwise the rejection.
+// land. id is the change's identity, under which its result is kept, or ""
+// when the change needs no review. rejection is what to tell the user when
+// it may not land, or "" when it may.
 func checkReviewed(repo *gatestate.Repo) (id, rejection string, err error) {
 	if merging, err := inMerge(repo.Dir); merging || err != nil {
 		return "", "", err
@@ -166,7 +155,7 @@ func checkReviewed(repo *gatestate.Repo) (id, rejection string, err error) {
 	if id == "" || err != nil {
 		return "", "", err
 	}
-	r, ok, err := record(repo).Get(id)
+	r, ok, err := review.RecordOf(repo).Get(id)
 	if err != nil {
 		return "", "", err
 	}
@@ -177,17 +166,26 @@ func checkReviewed(repo *gatestate.Repo) (id, rejection string, err error) {
 	case r.Admits():
 		return id, "", nil
 	case r.State == review.Found:
-		return id, "commit-gate: review found breaches.\n" + describe(id, r), nil
+		// The named tree holds the Model the findings were judged by.
+		return id, "commit-gate: review found breaches.\n" + r.Describe(id) + waiveLine(id) +
+			"To review it again once the rule is corrected:  " + again + "\n" +
+			"Once the Model is corrected, commit again: the rejection then names the review to run.\n", nil
 	}
-	return id, "commit-gate: review failed.\n" + describe(id, r) + "To review it again:  " + again + "\n", nil
+	return id, "commit-gate: review failed.\n" + r.Describe(id) + waiveLine(id) + "To review it again:  " + again + "\n", nil
 }
 
 // inMerge reports whether git is committing a merge in dir.
 func inMerge(dir string) (bool, error) {
-	err := exec.Command("git", "-C", dir, "rev-parse", "--quiet", "--verify", "MERGE_HEAD").Run()
+	cmd := exec.Command("git", "-C", dir, "rev-parse", "--quiet", "--verify", "MERGE_HEAD")
+	var errb bytes.Buffer
+	cmd.Stderr = &errb
+	err := cmd.Run()
 	var exit *exec.ExitError
 	if errors.As(err, &exit) && exit.ExitCode() == 1 {
 		return false, nil
 	}
-	return err == nil, err
+	if err != nil {
+		return false, fmt.Errorf("%s: %w: %s", strings.Join(cmd.Args, " "), err, strings.TrimSpace(errb.String()))
+	}
+	return true, nil
 }

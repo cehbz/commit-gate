@@ -163,7 +163,6 @@ func TestAMovedSubmoduleIsAChangeThoughItsDiffsAreIgnored(t *testing.T) {
 }
 
 func TestTheReviewerIsToldABinaryFileChangedWithoutItsContent(t *testing.T) {
-	pending(t)
 	d := repo(t, map[string]string{"f": "x\n"})
 	write(t, d, map[string]string{"b.png": "\x00" + strings.Repeat("one", 400), "f": "y\n"})
 	first := identity(t, staged(t, d))
@@ -180,7 +179,6 @@ func TestTheReviewerIsToldABinaryFileChangedWithoutItsContent(t *testing.T) {
 // Git slides an added block by its indentation, a choice the user can turn
 // off.
 func TestTheUsersIndentHeuristicDoesNotAlterAChange(t *testing.T) {
-	pending(t)
 	block := func(name string) string { return "// doc\nfunc " + name + "() {\n\tx()\n}\n\n" }
 	d := repo(t, map[string]string{"f": block("a") + block("c")})
 	write(t, d, map[string]string{"f": block("a") + block("b") + block("c")})
@@ -192,7 +190,6 @@ func TestTheUsersIndentHeuristicDoesNotAlterAChange(t *testing.T) {
 }
 
 func TestGitsDiffOptionsVariableDoesNotAlterAChange(t *testing.T) {
-	pending(t)
 	d := repo(t, map[string]string{"f": lines(60, nil)})
 	write(t, d, map[string]string{"f": lines(60, map[int]string{30: "changed"})})
 	wantID := identity(t, staged(t, d))

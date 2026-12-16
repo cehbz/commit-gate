@@ -14,6 +14,7 @@ import (
 	"syscall"
 
 	"github.com/cehbz/commit-gate/gatestate"
+	"github.com/cehbz/commit-gate/review"
 )
 
 // localHook returns the repo's own executable hook <repo.Common>/hooks/<name>,
@@ -140,7 +141,7 @@ func admit(repo *gatestate.Repo, hash, change string) int {
 		return 1
 	}
 	if change != "" {
-		if err := record(repo).Remove(change); err != nil {
+		if err := review.RecordOf(repo).Remove(change); err != nil {
 			fmt.Fprintf(os.Stderr, "commit-gate: %s\n", err)
 			return 1
 		}

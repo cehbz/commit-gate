@@ -513,7 +513,6 @@ func TestAChangeReviewedInOneWorktreeLandsFromAnother(t *testing.T) {
 // Findings can be settled by correcting the rule they cite, so their
 // rejection names the review to run again.
 func TestARejectionForFindingsNamesTheReviewToRunAgain(t *testing.T) {
-	pending(t)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	standInRules(home)
