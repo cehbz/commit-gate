@@ -51,7 +51,7 @@ func TestApproveRefusesWhenShellLaunchAlsoRunsInstallSh(t *testing.T) {
 	skipUnlessSupportedPlatform(t)
 	repo := mkrepoT(t)
 
-	script := bin + " approve --yes && ./install.sh"
+	script := bin + " approve && ./install.sh"
 	out, code := runShellC(t, repo, "", script)
 	if code == 0 {
 		t.Fatalf("want non-zero exit, got 0; output=%q", out)
@@ -82,7 +82,7 @@ func TestApprovePushRefusesWhenShellLaunchAlsoRunsRm(t *testing.T) {
 	// sibling statement from running, only refuse its own state change).
 	// Capture approve-push's own exit code via $ec rather than the whole
 	// script's, which `;` makes rm's.
-	script := bin + " approve-push --yes; ec=$?; rm -rf /tmp/should-not-run; exit $ec"
+	script := bin + " approve-push; ec=$?; rm -rf /tmp/should-not-run; exit $ec"
 	out, code := runShellC(t, repo, "", script)
 	if code == 0 {
 		t.Fatalf("want non-zero exit, got 0; output=%q", out)
@@ -106,7 +106,7 @@ func TestDisableRefusesWhenPipedToTee(t *testing.T) {
 	// code, so the overall script's exit code here is tee's, not
 	// disable's; what matters is that disable refused (message) and made
 	// no state change (checked below).
-	script := bin + " disable --yes | tee /tmp/should-not-run.log"
+	script := bin + " disable | tee /tmp/should-not-run.log"
 	out, _ := runShellC(t, repo, "", script)
 	want := "disable refuses to run in a command that also runs tee — run commit-gate disable on its own"
 	if !strings.Contains(out, want) {
@@ -130,7 +130,7 @@ func TestApproveAndApprovePushRunWhenTheShellLaunchIsCdAndCommitGateAlone(t *tes
 		t.Fatal(err)
 	}
 
-	script := "cd " + repo + " && " + bin + " approve --yes -F " + f + " && " + bin + " approve-push --yes"
+	script := "cd " + repo + " && " + bin + " approve -F " + f + " && " + bin + " approve-push"
 	out, code := runShellC(t, elsewhere, "", script)
 	if code != 0 {
 		t.Fatalf("want exit 0, got %d; output=%q", code, out)

@@ -1,7 +1,6 @@
 // approve_deploy_test.go covers the Deploy authorization: commit-gate
 // approve-deploy records one in an enabled repo after confirmation, behind
-// the launch guard, as approve-push records a push authorization. Tests pass
-// --yes, since confirmation would open a real dialog.
+// the launch guard, as approve-push records a push authorization.
 package main_test
 
 import (
@@ -26,7 +25,7 @@ func deployAuthorized(t *testing.T, repo string) bool {
 
 func TestApproveDeployRecordsADeployAuthorizationInAnEnabledRepo(t *testing.T) {
 	repo := mkrepoT(t)
-	_, errStr, code := runIn(t, repo, "", "commit-gate", "approve-deploy", "--yes")
+	_, errStr, code := runIn(t, repo, "", "commit-gate", "approve-deploy")
 	if code != 0 {
 		t.Fatalf("commit-gate approve-deploy: code=%d stderr=%q", code, errStr)
 	}
@@ -41,7 +40,7 @@ func TestApproveDeployRefusesInARepoThatIsNotEnabled(t *testing.T) {
 	overridden := mkrepoT(t)
 	gitSetConfig(t, overridden, "core.hooksPath", t.TempDir())
 	for name, repo := range map[string]string{"opted out": optedOut, "overridden": overridden} {
-		_, errStr, code := runIn(t, repo, "", "commit-gate", "approve-deploy", "--yes")
+		_, errStr, code := runIn(t, repo, "", "commit-gate", "approve-deploy")
 		if code == 0 {
 			t.Errorf("%s: approve-deploy must refuse, got exit 0; stderr=%q", name, errStr)
 		}
@@ -52,7 +51,7 @@ func TestApproveDeployRefusesInARepoThatIsNotEnabled(t *testing.T) {
 }
 
 func TestApproveDeployRefusesOutsideARepository(t *testing.T) {
-	_, errStr, code := runIn(t, t.TempDir(), "", "commit-gate", "approve-deploy", "--yes")
+	_, errStr, code := runIn(t, t.TempDir(), "", "commit-gate", "approve-deploy")
 	if code != 1 || errStr != "commit-gate: not inside a git repository\n" {
 		t.Fatalf("code=%d stderr=%q", code, errStr)
 	}
@@ -63,7 +62,7 @@ func TestApproveDeployRefusesOutsideARepository(t *testing.T) {
 func TestApproveDeployRefusesWhenTheShellLaunchAlsoRunsMakeDeploy(t *testing.T) {
 	skipUnlessSupportedPlatform(t)
 	repo := mkrepoT(t)
-	out, code := runShellC(t, repo, "", bin+" approve-deploy --yes && make deploy")
+	out, code := runShellC(t, repo, "", bin+" approve-deploy && make deploy")
 	if code == 0 {
 		t.Fatalf("want non-zero exit, got 0; output=%q", out)
 	}
@@ -79,7 +78,7 @@ func TestApproveDeployRefusesWhenTheShellLaunchAlsoRunsMakeDeploy(t *testing.T) 
 func TestApproveDeployRunsWhenTheShellLaunchIsCdAndCommitGateAlone(t *testing.T) {
 	skipUnlessSupportedPlatform(t)
 	repo := mkrepoT(t)
-	out, code := runShellC(t, t.TempDir(), "", "cd "+repo+" && "+bin+" approve-deploy --yes")
+	out, code := runShellC(t, t.TempDir(), "", "cd "+repo+" && "+bin+" approve-deploy")
 	if code != 0 {
 		t.Fatalf("want exit 0, got %d; output=%q", code, out)
 	}
@@ -106,10 +105,10 @@ func TestCommitGateWithNoCommandNamesVersionInstallAndApproveDeploy(t *testing.T
 
 func TestApproveLeavesALiveDeployAuthorizationLive(t *testing.T) {
 	repo := mkrepoT(t)
-	if _, errStr, code := runIn(t, repo, "", "commit-gate", "approve-deploy", "--yes"); code != 0 {
+	if _, errStr, code := runIn(t, repo, "", "commit-gate", "approve-deploy"); code != 0 {
 		t.Fatalf("commit-gate approve-deploy: code=%d stderr=%q", code, errStr)
 	}
-	if _, errStr, code := runIn(t, repo, "feat: later\n", "commit-gate", "approve", "--yes"); code != 0 {
+	if _, errStr, code := runIn(t, repo, "feat: later\n", "commit-gate", "approve"); code != 0 {
 		t.Fatalf("commit-gate approve: code=%d stderr=%q", code, errStr)
 	}
 	if !deployAuthorized(t, repo) {

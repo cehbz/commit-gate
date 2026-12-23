@@ -4,7 +4,7 @@ BUILD := build
 
 build:
 	@mkdir -p $(BUILD)/hooks $(BUILD)/tests
-	go build -o $(BUILD)/commit-gate ./cmd/cg
+	go build -tags "$(TAGS)" -o $(BUILD)/commit-gate ./cmd/cg
 	@for h in $$($(BUILD)/commit-gate hook-names); do ln -sf ../commit-gate $(BUILD)/hooks/$$h; done
 	@ln -sf commit-gate $(BUILD)/precheck
 	@ln -sf commit-gate $(BUILD)/postcheck
@@ -14,11 +14,15 @@ build:
 test:
 	go test ./...
 
+# The acceptance build answers its own confirmations (DESIGN.md, Tests), so it
+# is kept apart from the build that is installed.
+accept: BUILD := build-accept
+accept: TAGS := testconfirm
 accept: build
-	bash $(BUILD)/tests/run-all.sh
+	CG_TEST_CONFIRM=y bash $(BUILD)/tests/run-all.sh
 
 clean:
-	rm -rf $(BUILD)
+	rm -rf $(BUILD) build-accept
 
 # make release VERSION=<tag> (DESIGN.md, Release).
 release:

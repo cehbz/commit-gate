@@ -10,7 +10,7 @@ an_approved_commit_and_push_go_through_with_commit_gate_on_path() {
 
   echo a > a.txt; git add a.txt
   if git commit -m "feat: add a" -m "Co-Authored-By: X <x@x>" >/dev/null 2>&1; then fail 'unapproved commit succeeded'; fi
-  commit-gate approve --yes -F <(printf 'feat: add a\n\nCo-Authored-By: X <x@x>') >/dev/null
+  commit-gate approve -F <(printf 'feat: add a\n\nCo-Authored-By: X <x@x>') >/dev/null
   commit-gate review >/dev/null || fail 'review of the staged change failed'
   git commit -m "feat: add a" -m "Co-Authored-By: X <x@x>" >/dev/null || fail 'approved commit blocked'
 
@@ -23,7 +23,7 @@ an_approved_commit_and_push_go_through_with_commit_gate_on_path() {
 
   bare="$(mktemp -d)"; git -C "$bare" init --bare -q; git remote add origin "$bare"
   if git push origin HEAD >/dev/null 2>&1; then fail 'push without token succeeded'; fi
-  commit-gate approve-push --yes >/dev/null
+  commit-gate approve-push >/dev/null
   git push origin HEAD >/dev/null 2>&1 || fail 'approved push failed'
   gate="$(cd "$(git rev-parse --git-common-dir)" && pwd)/commit-gate"
   [ -e "$gate/push-token" ] && fail 'push token not consumed' || true
@@ -32,7 +32,7 @@ an_approved_commit_and_push_go_through_with_commit_gate_on_path() {
 a_repo_starts_enabled_and_disable_makes_it_inert() {
   repo="$(mkrepo)"; cd "$repo"
   commit-gate status | grep -q '^commit-gate: enabled$' || fail 'should start enabled'
-  commit-gate disable --yes >/dev/null
+  commit-gate disable >/dev/null
   echo c > c.txt; git add c.txt
   git commit -m "anything" >/dev/null || fail 'opted-out repo still gated'
 }
@@ -40,7 +40,7 @@ a_repo_starts_enabled_and_disable_makes_it_inert() {
 an_approved_commit_is_rejected_until_its_change_is_reviewed() {
   repo="$(mkrepo)"; cd "$repo"
   echo a > a.txt; git add a.txt
-  commit-gate approve --yes -F <(printf 'feat: add a') >/dev/null
+  commit-gate approve -F <(printf 'feat: add a') >/dev/null
   if err="$(git commit -m "feat: add a" 2>&1)"; then fail 'unreviewed commit landed'; fi
   review="$(printf '%s\n' "$err" | grep -Eo 'commit-gate review [0-9a-f]+ [0-9a-f]+')" || fail "the rejection names no review: $err"
   $review >/dev/null || fail 'the named review failed'

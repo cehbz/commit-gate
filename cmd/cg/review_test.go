@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"syscall"
 	"testing"
 
 	"github.com/cehbz/commit-gate/gatestate"
@@ -246,7 +245,7 @@ func TestFindingsBlockTheCommitUntilTheUserWaivesThem(t *testing.T) {
 			t.Errorf("rejection %q lacks %q", errStr, w)
 		}
 	}
-	out, errStr, code := runIn(t, repo, "", "commit-gate", "waive", id, "--yes")
+	out, errStr, code := runIn(t, repo, "", "commit-gate", "waive", id)
 	if code != 0 || !strings.Contains(out, "Tells how it came about.") {
 		t.Fatalf("waive: code=%d stdout=%q stderr=%q; want the findings shown and waived", code, out, errStr)
 	}
@@ -280,7 +279,7 @@ func TestAWaivedFailureAdmitsTheCommit(t *testing.T) {
 	approved(t, repo, "feat: x")
 	reviewerFails(t)
 	wantReview(t, repo, 4, nil)
-	if _, errStr, code := runIn(t, repo, "", "commit-gate", "waive", changeID(t, repo), "--yes"); code != 0 {
+	if _, errStr, code := runIn(t, repo, "", "commit-gate", "waive", changeID(t, repo)); code != 0 {
 		t.Fatalf("waive: code=%d stderr=%q", code, errStr)
 	}
 	wantReview(t, repo, 0, nil, "waived")
@@ -403,14 +402,14 @@ func TestWaiveRefusesAChangeWithNothingToWaive(t *testing.T) {
 	repo := baseRepo(t)
 	writeAndAdd(t, repo, "f", "x\n")
 	id := changeID(t, repo)
-	if _, errStr, code := runIn(t, repo, "", "commit-gate", "waive", id, "--yes"); code != 1 || !strings.Contains(errStr, "no review") {
+	if _, errStr, code := runIn(t, repo, "", "commit-gate", "waive", id); code != 1 || !strings.Contains(errStr, "no review") {
 		t.Errorf("a change never reviewed: code=%d stderr=%q", code, errStr)
 	}
 	reviewed(t, repo)
-	if _, errStr, code := runIn(t, repo, "", "commit-gate", "waive", id, "--yes"); code != 1 || !strings.Contains(errStr, "clean") {
+	if _, errStr, code := runIn(t, repo, "", "commit-gate", "waive", id); code != 1 || !strings.Contains(errStr, "clean") {
 		t.Errorf("a clean change: code=%d stderr=%q", code, errStr)
 	}
-	for _, args := range [][]string{{"waive"}, {"waive", "--yes"}, {"waive", "../approved", "--yes"}} {
+	for _, args := range [][]string{{"waive"}, {"waive", "../approved"}} {
 		if _, errStr, code := runIn(t, repo, "", "commit-gate", args...); code == 0 || !strings.Contains(errStr, "usage: commit-gate waive") {
 			t.Errorf("%v: code=%d stderr=%q; want the usage", args, code, errStr)
 		}
@@ -430,7 +429,7 @@ func found(t *testing.T) (repo, id string) {
 func TestWaiveRefusesWhenTheShellLaunchAlsoRunsSomethingElse(t *testing.T) {
 	skipUnlessSupportedPlatform(t)
 	repo, id := found(t)
-	out, code := runShellC(t, repo, "", bin+" waive "+id+" --yes; ec=$?; rm -rf /tmp/should-not-run; exit $ec")
+	out, code := runShellC(t, repo, "", bin+" waive "+id+"; ec=$?; rm -rf /tmp/should-not-run; exit $ec")
 	if code == 0 || !strings.Contains(out, "waive refuses to run in a command that also runs rm, exit") {
 		t.Errorf("code=%d output=%q; want the launch guard's refusal", code, out)
 	}
@@ -439,20 +438,8 @@ func TestWaiveRefusesWhenTheShellLaunchAlsoRunsSomethingElse(t *testing.T) {
 
 func TestWaiveWithoutConfirmationAborts(t *testing.T) {
 	repo, id := found(t)
-	cmd := exec.Command(bin, "waive", id)
-	cmd.Dir = repo
-	git, err := exec.LookPath("git")
-	if err != nil {
-		t.Fatal(err)
-	}
-	onlyGit := t.TempDir()
-	if err := os.Symlink(git, filepath.Join(onlyGit, "git")); err != nil {
-		t.Fatal(err)
-	}
-	cmd.Env = append(os.Environ(), "PATH="+onlyGit)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	if out, err := cmd.CombinedOutput(); err == nil || !strings.Contains(string(out), "no confirmation channel") {
-		t.Errorf("err=%v output=%q; want an abort for no confirmation channel", err, out)
+	if out, code := unconfirmed(t, repo, plainBin, "waive", id); code == 0 || !strings.Contains(out, "no confirmation channel") {
+		t.Errorf("code=%d output=%q; want an abort for no confirmation channel", code, out)
 	}
 	wantReview(t, repo, 3, nil)
 }

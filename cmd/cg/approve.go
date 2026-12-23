@@ -25,7 +25,7 @@ import (
 // approveSep is the literal line that separates messages in a -F batch file.
 const approveSep = "@@COMMIT-GATE-SEP@@"
 
-const approveUsage = "usage: commit-gate approve [-F file | --plan plan.md] [--yes]   (bare: reads the preloaded pending file)"
+const approveUsage = "usage: commit-gate approve [-F file | --plan plan.md]   (bare: reads the preloaded pending file)"
 
 // dieApprove prints "commit-gate: <formatted message>" to stderr and
 // returns the exit code callers should propagate.
@@ -63,7 +63,6 @@ func cmdApprove(args []string) int {
 
 	mode := "stdin"
 	src := ""
-	assumeYes := false
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "-F":
@@ -78,8 +77,6 @@ func cmdApprove(args []string) int {
 			}
 			mode, src = "plan", args[i+1]
 			i++
-		case "--yes":
-			assumeYes = true
 		default:
 			return dieApprove("%s", approveUsage)
 		}
@@ -144,14 +141,12 @@ func cmdApprove(args []string) int {
 	}
 	fmt.Println("-----------")
 
-	if !assumeYes {
-		prompt := fmt.Sprintf("commit-gate — approve %d message(s)?", len(msgs))
-		for _, m := range msgs {
-			prompt += "\n" + gatestate.Subject(m)
-		}
-		if err := confirm.Confirm(prompt); err != nil {
-			return dieApprove("%s", err)
-		}
+	prompt := fmt.Sprintf("commit-gate — approve %d message(s)?", len(msgs))
+	for _, m := range msgs {
+		prompt += "\n" + gatestate.Subject(m)
+	}
+	if err := confirm.Confirm(prompt); err != nil {
+		return dieApprove("%s", err)
 	}
 
 	if err := gatestate.AppendApprovals(repo.ManifestPath(), msgs); err != nil {

@@ -1,7 +1,5 @@
 // manage_test.go covers the five gate-management commands: approve-push,
-// enable, disable, status and clear-approvals. Tests never omit
-// --yes on commands that would otherwise invoke confirm.Confirm, since that
-// would pop a real OS dialog / block on a tty in CI.
+// enable, disable, status and clear-approvals.
 package main_test
 
 import (
@@ -146,7 +144,7 @@ func TestDisableHappyPath(t *testing.T) {
 	repo := mkrepoT(t)
 	top := showToplevel(t, repo)
 
-	out, errStr, code := runIn(t, repo, "", "commit-gate", "disable", "--yes")
+	out, errStr, code := runIn(t, repo, "", "commit-gate", "disable")
 	if code != 0 {
 		t.Fatalf("commit-gate disable failed: code=%d stderr=%q", code, errStr)
 	}
@@ -161,7 +159,7 @@ func TestDisableHappyPath(t *testing.T) {
 
 func TestDisableNonRepoDies(t *testing.T) {
 	dir := t.TempDir()
-	_, errStr, code := runIn(t, dir, "", "commit-gate", "disable", "--yes")
+	_, errStr, code := runIn(t, dir, "", "commit-gate", "disable")
 	if code != 1 {
 		t.Fatalf("want exit 1, got %d", code)
 	}
@@ -397,7 +395,7 @@ func TestApprovePushHappyPath(t *testing.T) {
 		t.Fatalf("commit-gate enable setup failed: %s", errStr)
 	}
 
-	out, errStr, code := runIn(t, repo, "", "commit-gate", "approve-push", "--yes")
+	out, errStr, code := runIn(t, repo, "", "commit-gate", "approve-push")
 	if code != 0 {
 		t.Fatalf("approve-push failed: code=%d stderr=%q", code, errStr)
 	}
@@ -417,7 +415,7 @@ func TestApprovePushHappyPath(t *testing.T) {
 func TestApprovePushNotEnabledDies(t *testing.T) {
 	noGlobalGate(t)
 	repo := mkrepoT(t)
-	_, errStr, code := runIn(t, repo, "", "commit-gate", "approve-push", "--yes")
+	_, errStr, code := runIn(t, repo, "", "commit-gate", "approve-push")
 	if code != 1 {
 		t.Fatalf("want exit 1, got %d", code)
 	}
@@ -434,7 +432,7 @@ func TestApprovePushDisabledRepoDies(t *testing.T) {
 	}
 	gitSetConfig(t, repo, "commit-gate.disabled", "true")
 
-	_, errStr, code := runIn(t, repo, "", "commit-gate", "approve-push", "--yes")
+	_, errStr, code := runIn(t, repo, "", "commit-gate", "approve-push")
 	if code != 1 {
 		t.Fatalf("want exit 1, got %d", code)
 	}
@@ -446,7 +444,7 @@ func TestApprovePushDisabledRepoDies(t *testing.T) {
 
 func TestApprovePushNonRepoDies(t *testing.T) {
 	dir := t.TempDir()
-	_, errStr, code := runIn(t, dir, "", "commit-gate", "approve-push", "--yes")
+	_, errStr, code := runIn(t, dir, "", "commit-gate", "approve-push")
 	if code != 1 {
 		t.Fatalf("want exit 1, got %d", code)
 	}

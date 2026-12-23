@@ -66,7 +66,7 @@ as_host() { HOME="$H" GIT_CONFIG_GLOBAL="$H/.gitconfig" "$@"; }
 deploy() { ( cd "$clone" && PATH="$tmp/bin:$PATH" as_host make -s deploy "$@" ) > "$tmp/out" 2>&1; }
 # authorize_deploy: the user's approve-deploy in the clone, which the gate
 # under test enables through the suite's global config.
-authorize_deploy() { ( cd "$clone" && HOME="$H" "$CG" approve-deploy --yes ) >/dev/null; }
+authorize_deploy() { ( cd "$clone" && HOME="$H" "$CG" approve-deploy ) >/dev/null; }
 
 # assert_target_live [<install dir>]: the host's live build, in L unless
 # named, is the target's, from unchanged source.

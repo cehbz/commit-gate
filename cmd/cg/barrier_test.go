@@ -5,14 +5,11 @@
 package main_test
 
 import (
-	"bytes"
 	"encoding/json"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
-	"syscall"
 	"testing"
 )
 
@@ -151,7 +148,7 @@ func TestAnAuthenticationFailureBarsTheSessionUntilTheUserClearsIt(t *testing.T)
 	if denied, out := bashDenied(t, sessionT, cwd); denied {
 		t.Errorf("T's Bash call: %q, want allowed", out)
 	}
-	if out, errStr, code := run(t, "", "commit-gate", "clear-barrier", sessionS, "--yes"); code != 0 {
+	if out, errStr, code := run(t, "", "commit-gate", "clear-barrier", sessionS); code != 0 {
 		t.Fatalf("clear-barrier exit %d, out=%q stderr=%q", code, out, errStr)
 	}
 	if denied, out := bashDenied(t, sessionS, cwd); denied {
@@ -258,7 +255,7 @@ func barS(t *testing.T) {
 func TestClearBarrierNamesTheClearedSession(t *testing.T) {
 	tempHome(t)
 	barS(t)
-	out, errStr, code := run(t, "", "commit-gate", "clear-barrier", sessionS, "--yes")
+	out, errStr, code := run(t, "", "commit-gate", "clear-barrier", sessionS)
 	if code != 0 || !strings.Contains(out, sessionS) {
 		t.Errorf("clear-barrier: exit %d, out=%q stderr=%q; want 0 naming %s", code, out, errStr, sessionS)
 	}
@@ -266,7 +263,7 @@ func TestClearBarrierNamesTheClearedSession(t *testing.T) {
 
 func TestClearBarrierOfASessionWithNoBarrierSaysThereWasNone(t *testing.T) {
 	tempHome(t)
-	out, errStr, code := run(t, "", "commit-gate", "clear-barrier", sessionT, "--yes")
+	out, errStr, code := run(t, "", "commit-gate", "clear-barrier", sessionT)
 	if code != 0 || !strings.Contains(out+errStr, sessionT) || !strings.Contains(out+errStr, "no barrier") {
 		t.Errorf("clear-barrier of a session with none: exit %d, out=%q stderr=%q; want 0, naming it and saying no barrier", code, out, errStr)
 	}
@@ -276,7 +273,7 @@ func TestClearBarrierRefusesWhenTheShellLaunchAlsoRunsSomethingElse(t *testing.T
 	skipUnlessSupportedPlatform(t)
 	tempHome(t)
 	barS(t)
-	script := bin + " clear-barrier " + sessionS + " --yes; ec=$?; rm -rf /tmp/should-not-run; exit $ec"
+	script := bin + " clear-barrier " + sessionS + "; ec=$?; rm -rf /tmp/should-not-run; exit $ec"
 	out, code := runShellC(t, t.TempDir(), "", script)
 	if code == 0 {
 		t.Fatalf("want non-zero exit, got 0; output=%q", out)
@@ -290,20 +287,13 @@ func TestClearBarrierRefusesWhenTheShellLaunchAlsoRunsSomethingElse(t *testing.T
 	}
 }
 
-// With no --yes, no macOS dialog (osascript off PATH) and no controlling
-// terminal, clear-barrier aborts and the barrier stays.
+// With no macOS dialog (osascript off PATH) and no controlling terminal,
+// clear-barrier aborts and the barrier stays.
 func TestClearBarrierWithoutConfirmationAborts(t *testing.T) {
 	tempHome(t)
 	barS(t)
-	cmd := exec.Command(filepath.Join(binDir, "commit-gate"), "clear-barrier", sessionS)
-	cmd.Dir = t.TempDir()
-	cmd.Env = append(os.Environ(), "PATH="+t.TempDir())
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	var out bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &out
-	err := cmd.Run()
-	if err == nil || !strings.Contains(out.String(), "no confirmation channel") {
-		t.Errorf("clear-barrier without confirmation: err=%v output=%q; want an abort for no confirmation channel", err, out.String())
+	if out, code := unconfirmed(t, t.TempDir(), plainBin, "clear-barrier", sessionS); code == 0 || !strings.Contains(out, "no confirmation channel") {
+		t.Errorf("clear-barrier without confirmation: code=%d output=%q; want an abort for no confirmation channel", code, out)
 	}
 	if denied, o := bashDenied(t, sessionS, t.TempDir()); !denied {
 		t.Errorf("the aborted clear-barrier lifted the barrier: %q", o)
@@ -331,7 +321,7 @@ func TestAnUnreadableBarrierDeniesAndClearBarrierLiftsIt(t *testing.T) {
 	if denied, out := bashDenied(t, sessionS, cwd); !denied {
 		t.Errorf("a barrier that can't be read let the call through: %q", out)
 	}
-	if out, errStr, code := run(t, "", "commit-gate", "clear-barrier", sessionS, "--yes"); code != 0 {
+	if out, errStr, code := run(t, "", "commit-gate", "clear-barrier", sessionS); code != 0 {
 		t.Errorf("clear-barrier exit %d, out=%q stderr=%q; want 0", code, out, errStr)
 	}
 	if denied, out := bashDenied(t, sessionS, cwd); denied {
@@ -342,7 +332,7 @@ func TestAnUnreadableBarrierDeniesAndClearBarrierLiftsIt(t *testing.T) {
 func TestClearBarrierRefusesAWordThatIsNoSessionID(t *testing.T) {
 	tempHome(t)
 	for _, id := range []string{"../x", "a/b"} {
-		out, errStr, code := run(t, "", "commit-gate", "clear-barrier", id, "--yes")
+		out, errStr, code := run(t, "", "commit-gate", "clear-barrier", id)
 		if code == 0 || !strings.Contains(errStr, "session id") {
 			t.Errorf("clear-barrier %s: exit %d, out=%q stderr=%q; want a refusal naming the session id", id, code, out, errStr)
 		}

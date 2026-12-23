@@ -8,7 +8,7 @@ repo="$(mkrepo)"; cd "$repo"
 gate="$(cd "$(git rev-parse --git-common-dir)" && pwd)/commit-gate"
 
 if echo | "$HOOK" origin /dev/null; then fail 'push admitted without token'; fi
-"$CG" approve-push --yes >/dev/null
+"$CG" approve-push >/dev/null
 [ -e "$gate/push-token" ] || fail 'token not written'
 echo | "$HOOK" origin /dev/null || fail 'push denied with token'
 [ -e "$gate/push-token" ] && fail 'token not consumed' || true

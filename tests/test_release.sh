@@ -36,7 +36,7 @@ new_repos() {
 
 new_commit() { echo "$1" >> "$clone/CHANGES"; scratch_commit "$clone" "$1"; }
 release() { ( cd "$clone" && make -s release "$@" ) > "$tmp/out" 2>&1; }
-authorize_push() { ( cd "$clone" && "$CG" approve-push --yes ) >/dev/null; }
+authorize_push() { ( cd "$clone" && "$CG" approve-push ) >/dev/null; }
 head() { git -C "$clone" rev-parse HEAD; }
 remote_tag() { git -C "$remote" rev-parse -q --verify "refs/tags/$1^{commit}" || true; }
 local_tag() { git -C "$clone" rev-parse -q --verify "refs/tags/$1^{commit}" || true; }

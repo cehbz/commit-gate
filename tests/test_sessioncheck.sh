@@ -6,7 +6,7 @@ check() { printf '{"cwd":"%s"}' "$1" | "$SC"; }
 quiet() { [ -z "$(check "$1")" ]; }
 
 sessioncheck_is_quiet_in_a_repo_opted_out_by_disable() {
-  optout="$(mkrepo)"; ( cd "$optout" && "$CG" disable --yes >/dev/null ) || fail 'commit-gate disable failed'
+  optout="$(mkrepo)"; ( cd "$optout" && "$CG" disable >/dev/null ) || fail 'commit-gate disable failed'
   quiet "$optout" || fail 'opted-out should be quiet'
 }
 

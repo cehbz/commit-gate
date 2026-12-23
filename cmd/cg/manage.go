@@ -17,11 +17,6 @@ import (
 	"github.com/cehbz/commit-gate/gatestate"
 )
 
-// hasYes reports whether the first argument is exactly "--yes".
-func hasYes(args []string) bool {
-	return len(args) > 0 && args[0] == "--yes"
-}
-
 // authorization is a one-shot leave a human-only command grants in an
 // enabled repo: a token file its consumer removes.
 type authorization struct {
@@ -53,11 +48,14 @@ func cmdApprovePush(args []string) int { return grant(pushAuthorization, args) }
 // run from this clone, which its next make deploy consumes.
 func cmdApproveDeploy(args []string) int { return grant(deployAuthorization, args) }
 
-// grant runs the launch guard, requires an enabled repo, confirms unless
-// --yes, writes a's token and reports it.
+// grant runs the launch guard, requires an enabled repo, confirms, writes
+// a's token and reports it.
 func grant(a authorization, args []string) int {
 	if code := checkLaunchGuard(a.word); code != 0 {
 		return code
+	}
+	if len(args) > 0 {
+		return dieApprove("usage: commit-gate %s", a.word)
 	}
 	cwd, _ := os.Getwd()
 	repo, err := gatestate.Open(cwd)
@@ -70,10 +68,8 @@ func grant(a authorization, args []string) int {
 	if !repo.Enabled(liveHooksDir()) {
 		return dieApprove("repo not enabled — run: commit-gate enable")
 	}
-	if !hasYes(args) {
-		if err := confirm.Confirm(a.prompt); err != nil {
-			return dieApprove("%s", err)
-		}
+	if err := confirm.Confirm(a.prompt); err != nil {
+		return dieApprove("%s", err)
 	}
 	if err := os.MkdirAll(repo.GateDir(), 0o755); err != nil {
 		return dieApprove("%s", err)
@@ -105,21 +101,22 @@ func cmdEnable(_ []string) int {
 	return 0
 }
 
-// cmdDisable implements `commit-gate disable`: confirm unless
-// --yes, then opt the repo out via commit-gate.disabled.
+// cmdDisable implements `commit-gate disable`: confirm, then opt
+// the repo out via commit-gate.disabled.
 func cmdDisable(args []string) int {
 	if code := checkLaunchGuard("disable"); code != 0 {
 		return code
+	}
+	if len(args) > 0 {
+		return dieApprove("usage: commit-gate disable")
 	}
 	cwd, _ := os.Getwd()
 	repo, err := gatestate.Open(cwd)
 	if err != nil {
 		return dieApprove("not inside a git repository")
 	}
-	if !hasYes(args) {
-		if err := confirm.Confirm("commit-gate — opt this repo OUT (disable the gate)?"); err != nil {
-			return dieApprove("%s", err)
-		}
+	if err := confirm.Confirm("commit-gate — opt this repo OUT (disable the gate)?"); err != nil {
+		return dieApprove("%s", err)
 	}
 	if err := repo.GitConfigSet("commit-gate.disabled", "true"); err != nil {
 		return dieApprove("%s", err)

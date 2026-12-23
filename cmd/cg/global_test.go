@@ -48,7 +48,7 @@ func assertGatesCommits(t *testing.T, repo string) {
 	if code == 0 || !strings.Contains(errStr, "commit-gate: commit message not approved.") {
 		t.Fatalf("unapproved commit: code=%d stderr=%q", code, errStr)
 	}
-	if _, errStr, code := runIn(t, repo, "", "commit-gate", "approve", "--yes"); code != 0 {
+	if _, errStr, code := runIn(t, repo, "", "commit-gate", "approve"); code != 0 {
 		t.Fatalf("approve: code=%d stderr=%q", code, errStr)
 	}
 	reviewed(t, repo)
@@ -90,7 +90,7 @@ func TestClearApprovalsCreatesTheManifestInANeverEnabledRepo(t *testing.T) {
 
 func TestApprovePushWritesTheTokenInANeverEnabledRepo(t *testing.T) {
 	repo := mkrepoT(t)
-	if _, errStr, code := runIn(t, repo, "", "commit-gate", "approve-push", "--yes"); code != 0 {
+	if _, errStr, code := runIn(t, repo, "", "commit-gate", "approve-push"); code != 0 {
 		t.Fatalf("approve-push: code=%d stderr=%q", code, errStr)
 	}
 	r, _ := gatestate.Open(repo)

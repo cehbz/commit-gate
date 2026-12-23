@@ -22,7 +22,7 @@ import (
 
 const (
 	reviewUsage = "usage: commit-gate review [<base> <tree-ish>]   (bare: the staged change)"
-	waiveUsage  = "usage: commit-gate waive <change> [--yes]   (the change commit-gate review names)"
+	waiveUsage  = "usage: commit-gate waive <change>   (the change commit-gate review names)"
 )
 
 // reviewLimit is how long one review may take.
@@ -102,7 +102,7 @@ func cmdWaive(args []string) int {
 	if code := checkLaunchGuard("waive"); code != 0 {
 		return code
 	}
-	if len(args) == 0 || len(args) > 2 || !changeID.MatchString(args[0]) || len(args) == 2 && args[1] != "--yes" {
+	if len(args) != 1 || !changeID.MatchString(args[0]) {
 		return dieApprove("%s", waiveUsage)
 	}
 	id := args[0]
@@ -122,14 +122,12 @@ func cmdWaive(args []string) int {
 		return dieApprove("the review of change %s is clean; there is nothing to waive", id)
 	}
 	fmt.Print(r.Describe(id))
-	if !hasYes(args[1:]) {
-		despite := "failed review"
-		if r.State == review.Found {
-			despite = fmt.Sprintf("%d finding(s)", len(r.Findings))
-		}
-		if err := confirm.Confirm(fmt.Sprintf("commit-gate — commit change %s despite its %s?", id, despite)); err != nil {
-			return dieApprove("%s", err)
-		}
+	despite := "failed review"
+	if r.State == review.Found {
+		despite = fmt.Sprintf("%d finding(s)", len(r.Findings))
+	}
+	if err := confirm.Confirm(fmt.Sprintf("commit-gate — commit change %s despite its %s?", id, despite)); err != nil {
+		return dieApprove("%s", err)
 	}
 	r.Waived = true
 	if err := rec.Put(id, r); err != nil {

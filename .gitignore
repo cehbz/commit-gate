@@ -2,6 +2,7 @@ docs/handoff.md
 docs/superpowers/
 docs/stage1-assets/
 build/
+build-accept/
 .superpowers/
 .claude/
 /deploy.hosts

@@ -14,26 +14,16 @@ import (
 	"github.com/cehbz/commit-gate/confirm"
 )
 
-const clearBarrierUsage = "usage: commit-gate clear-barrier <session id> [--yes]"
+const clearBarrierUsage = "usage: commit-gate clear-barrier <session id>"
 
 func cmdClearBarrier(args []string) int {
 	if code := checkLaunchGuard("clear-barrier"); code != 0 {
 		return code
 	}
-	session, yes := "", false
-	for _, a := range args {
-		switch {
-		case a == "--yes":
-			yes = true
-		case session == "" && !strings.HasPrefix(a, "-"):
-			session = a
-		default:
-			return dieApprove("%s", clearBarrierUsage)
-		}
-	}
-	if session == "" {
+	if len(args) != 1 || strings.HasPrefix(args[0], "-") {
 		return dieApprove("%s", clearBarrierUsage)
 	}
+	session := args[0]
 	s, err := stateStore()
 	if err != nil {
 		return dieApprove("%s", err)
@@ -52,10 +42,8 @@ func cmdClearBarrier(args []string) int {
 		what = fmt.Sprintf("barred since %s: `%s` failed to authenticate: %s", b.At.Local().Format(time.RFC3339), b.Command, b.Failure)
 	}
 	fmt.Printf("commit-gate: session %s is %s\n", session, what)
-	if !yes {
-		if err := confirm.Confirm(fmt.Sprintf("commit-gate — lift the barrier of session %s?\n%s", session, what)); err != nil {
-			return dieApprove("%s", err)
-		}
+	if err := confirm.Confirm(fmt.Sprintf("commit-gate — lift the barrier of session %s?\n%s", session, what)); err != nil {
+		return dieApprove("%s", err)
 	}
 	cleared, err := s.Clear(session)
 	if err != nil {

@@ -13,8 +13,9 @@ import (
 )
 
 var (
-	binDir string
-	bin    string
+	binDir   string
+	bin      string // the gate under test, whose confirmation CG_TEST_CONFIRM answers
+	plainBin string // the gate as a deploy builds it
 )
 
 func TestMain(m *testing.M) {
@@ -24,11 +25,15 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	bin = filepath.Join(dir, "commit-gate")
-	out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput()
-	if err != nil {
-		os.RemoveAll(dir)
-		panic(string(out))
+	plainBin = filepath.Join(dir, "plain", "commit-gate")
+	for _, build := range [][]string{{"-tags", "testconfirm", "-o", bin}, {"-o", plainBin}} {
+		out, err := exec.Command("go", append(append([]string{"build"}, build...), ".")...).CombinedOutput()
+		if err != nil {
+			os.RemoveAll(dir)
+			panic(string(out))
+		}
 	}
+	os.Setenv("CG_TEST_CONFIRM", "y")
 	os.Mkdir(filepath.Join(dir, "hooks"), 0o755)
 	for _, l := range []string{"precheck", "sessioncheck"} {
 		os.Symlink(bin, filepath.Join(dir, l))

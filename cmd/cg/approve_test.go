@@ -10,13 +10,13 @@ import (
 	"github.com/cehbz/commit-gate/gatestate"
 )
 
-// (a) approve --yes with a stdin message records exactly one manifest line
+// (a) approve with a stdin message records exactly one manifest line
 // (hash + two spaces + subject).
-func TestApproveYesStdinRecordsOneLine(t *testing.T) {
+func TestApproveStdinRecordsOneLine(t *testing.T) {
 	repo := mkrepoT(t)
 	setHooksPath(t, repo)
 
-	out, errStr, code := runIn(t, repo, "feat: one", "commit-gate", "approve", "--yes")
+	out, errStr, code := runIn(t, repo, "feat: one", "commit-gate", "approve")
 	if code != 0 {
 		t.Fatalf("approve failed: code=%d stdout=%q stderr=%q", code, out, errStr)
 	}
@@ -48,7 +48,7 @@ func TestApproveFileFlagRecordsBothMessages(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, errStr, code := runIn(t, repo, "", "commit-gate", "approve", "--yes", "-F", f)
+	_, errStr, code := runIn(t, repo, "", "commit-gate", "approve", "-F", f)
 	if code != 0 {
 		t.Fatalf("approve -F failed: code=%d stderr=%q", code, errStr)
 	}
@@ -75,7 +75,7 @@ func TestApprovePlanExtractsMPayloads(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, errStr, code := runIn(t, repo, "", "commit-gate", "approve", "--yes", "--plan", plan)
+	_, errStr, code := runIn(t, repo, "", "commit-gate", "approve", "--plan", plan)
 	if code != 0 {
 		t.Fatalf("approve --plan failed: code=%d stderr=%q", code, errStr)
 	}
@@ -101,7 +101,7 @@ func TestApproveBareConsumesPending(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, errStr, code := runIn(t, repo, "", "commit-gate", "approve", "--yes")
+	_, errStr, code := runIn(t, repo, "", "commit-gate", "approve")
 	if code != 0 {
 		t.Fatalf("bare approve failed: code=%d stderr=%q", code, errStr)
 	}
@@ -130,7 +130,7 @@ func TestApproveDifferentRepoFindsNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, errStr, code := runIn(t, repoB, "", "commit-gate", "approve", "--yes")
+	_, errStr, code := runIn(t, repoB, "", "commit-gate", "approve")
 	if code == 0 {
 		t.Fatalf("approve from repoB must fail, got exit 0")
 	}
@@ -161,7 +161,7 @@ func TestApprovePushTokenInvalidated(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	out, errStr, code := runIn(t, repo, "feat: after-token", "commit-gate", "approve", "--yes")
+	out, errStr, code := runIn(t, repo, "feat: after-token", "commit-gate", "approve")
 	if code != 0 {
 		t.Fatalf("approve failed: code=%d stderr=%q", code, errStr)
 	}
@@ -180,7 +180,7 @@ func TestApproveUngatedRepoDies(t *testing.T) {
 	noGlobalGate(t)
 	repo := mkrepoT(t)
 
-	_, errStr, code := runIn(t, repo, "feat: x", "commit-gate", "approve", "--yes")
+	_, errStr, code := runIn(t, repo, "feat: x", "commit-gate", "approve")
 	if code != 1 {
 		t.Fatalf("want exit 1, got %d (stderr=%q)", code, errStr)
 	}
@@ -198,7 +198,7 @@ func TestApproveDisabledRepoDies(t *testing.T) {
 	if out, err := exec.Command("git", "-C", repo, "config", "commit-gate.disabled", "true").CombinedOutput(); err != nil {
 		t.Fatalf("git config: %v %s", err, out)
 	}
-	_, errStr, code := runIn(t, repo, "feat: x", "commit-gate", "approve", "--yes")
+	_, errStr, code := runIn(t, repo, "feat: x", "commit-gate", "approve")
 	if code != 1 {
 		t.Fatalf("want exit 1, got %d", code)
 	}
@@ -210,7 +210,7 @@ func TestApproveDisabledRepoDies(t *testing.T) {
 
 func TestApproveNonRepoDies(t *testing.T) {
 	dir := t.TempDir()
-	_, errStr, code := runIn(t, dir, "feat: x", "commit-gate", "approve", "--yes")
+	_, errStr, code := runIn(t, dir, "feat: x", "commit-gate", "approve")
 	if code != 1 {
 		t.Fatalf("want exit 1, got %d", code)
 	}
@@ -227,7 +227,7 @@ func TestApproveBadUsageDies(t *testing.T) {
 	if code != 1 {
 		t.Fatalf("want exit 1, got %d", code)
 	}
-	want := "commit-gate: usage: commit-gate approve [-F file | --plan plan.md] [--yes]   (bare: reads the preloaded pending file)\n"
+	want := "commit-gate: usage: commit-gate approve [-F file | --plan plan.md]   (bare: reads the preloaded pending file)\n"
 	if errStr != want {
 		t.Fatalf("stderr mismatch:\ngot:  %q\nwant: %q", errStr, want)
 	}
@@ -241,7 +241,7 @@ func TestApproveNoMessagesDies(t *testing.T) {
 	if err := os.WriteFile(f, []byte(""), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, errStr, code := runIn(t, repo, "", "commit-gate", "approve", "--yes", "-F", f)
+	_, errStr, code := runIn(t, repo, "", "commit-gate", "approve", "-F", f)
 	if code != 1 {
 		t.Fatalf("want exit 1, got %d", code)
 	}

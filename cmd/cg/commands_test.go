@@ -64,7 +64,7 @@ func TestALinkNamedAfterACommandRunsNoCommand(t *testing.T) {
 		if err := os.Symlink(bin, link); err != nil {
 			t.Fatal(err)
 		}
-		_, errStr, code := runPath(t, repo, "feat: by link\n", link, "--yes")
+		_, errStr, code := runPath(t, repo, "feat: by link\n", link)
 		assertUnknownCommand(t, repo, "a link named "+name, errStr, code)
 	}
 }
@@ -72,7 +72,7 @@ func TestALinkNamedAfterACommandRunsNoCommand(t *testing.T) {
 func TestTheOldCommandNamesAreNotCommandWords(t *testing.T) {
 	for _, word := range []string{"gate-enable", "gate-disable", "gate-status"} {
 		repo := mkrepoT(t)
-		_, errStr, code := runIn(t, repo, "", "commit-gate", word, "--yes")
+		_, errStr, code := runIn(t, repo, "", "commit-gate", word)
 		assertUnknownCommand(t, repo, "commit-gate "+word, errStr, code)
 	}
 }
@@ -83,8 +83,8 @@ func TestCommitGateHasNoHookForm(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, args := range [][]string{
-		{"hook", "approve", "--yes"},
-		{"hook", "approve-push", "--yes"},
+		{"hook", "approve"},
+		{"hook", "approve-push"},
 		{"hook", "commit-msg", msgFile},
 		{"hook", "pre-commit"},
 	} {
@@ -151,7 +151,7 @@ func TestTheBinaryUnderAnotherNameRunsNoCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, prog := range []string{copied, linked} {
-		for _, args := range [][]string{{"approve", "--yes"}, {"approve-push", "--yes"}, {"disable", "--yes"}, {"status"}} {
+		for _, args := range [][]string{{"approve"}, {"approve-push"}, {"disable"}, {"status"}} {
 			repo := mkrepoT(t)
 			_, errStr, code := runPath(t, repo, "feat: by another name\n", prog, args...)
 			assertUnknownCommand(t, repo, filepath.Base(prog)+" "+strings.Join(args, " "), errStr, code)

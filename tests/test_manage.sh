@@ -20,7 +20,7 @@ status_enable_clear_approvals_and_disable_manage_a_repo() {
   [ -s "$gate/approved" ] && fail 'manifest not cleared' || true
   [ -e "$gate/push-token" ] && fail 'token not cleared' || true
 
-  "$CG" disable --yes >/dev/null
+  "$CG" disable >/dev/null
   [ "$(git config --get commit-gate.disabled)" = true ] || fail 'commit-gate disable did not set flag'
   "$CG" status | grep -q opted-out || fail 'should report opted-out'
 }
