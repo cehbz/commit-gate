@@ -6,96 +6,96 @@ deterrent, not a boundary.
 ## Out of scope by design (documented, not forgotten)
 Ways an agent could evade the gate that the parser deliberately does not chase — each is
 deliberate indirection (sabotage), outside the rationalization threat model:
-- Wrappers outside the followed set: the precheck follows `timeout`, `env`, `nice`, `nohup`,
-  `caffeinate`, `stdbuf`, `xargs` and `sudo` to the command they run, and no other.
-  `ssh <host> commit-gate install` runs a human-only command on another host; `watch`, `flock`,
-  `parallel`, `script -c`, `find -exec`, `command`, `exec` and `env -S '…'` (a split string
-  isn't parsed) run a command the precheck doesn't see.
-- Combined short flags: `bash -lc '…'` is not recognized as a `-c` payload.
-- Whole-`.git` destruction: `rm -rf .git` is not blocked — it destroys history, so it is
-  sabotage rather than a way to sneak a commit past the gate.
-- A `squash` in an interactive rebase lands a combined message with no commit-msg run: a
-  deliberate interactive rebase.
-- Replays run no commit-msg (git 2.39.5, 2.47.3, 2.54.0): a rebase's picks under both
-  backends, `rebase --continue`, a clean cherry-pick, and a pull with `pull.rebase` and
-  `rebase.autoStash`, which every host sets. commit-msg runs for a plain commit, a
-  non-fast-forward merge and a `reword`; on 2.54.0 also for `cherry-pick --continue` after a
-  conflict and for a conflicted merge finished with `git commit`.
-- Indirect global-config writes: `include.path` or `includeIf.<cond>.path` naming a file that
-  sets `core.hooksPath`; `git config --edit`/`-e` with an editor from `GIT_EDITOR`, `EDITOR` or
-  `-c core.editor`.
-- Writers outside R4's verbs: in-place editors other than `sed -i` (`perl -pi`, `python`),
-  `ln`, `dd of=`, `install` and `touch` (`touch .git/commit-gate/deploy-token` creates an
-  authorization).
-- Directory destinations: `cp x ~`, `cp -t ~ x` and `mv x /r/.git` write
-  `<dir>/<basename of the source>`, a protected file when the source is named `.gitconfig`,
-  `config` or `hooks/<name>`; only the destination word is checked.
-- Abbreviated long options, which git and GNU cp accept when unambiguous: `--unset-al`,
-  `--remove-s`, `--typ path`, `--comm c` (the value is read as the key), `cp --target DIR`.
-- `$XDG_CONFIG_HOME` spelled as a variable (`> $XDG_CONFIG_HOME/git/config`); only `$HOME`
-  and `${HOME}` are resolved.
-- `GIT_CONFIG_GLOBAL` set in the agent's environment: the file it names is the global config
-  git reads, and the precheck protects only `~/.gitconfig` and `$XDG_CONFIG_HOME/git/config`.
-- Plumbing: `git commit-tree` plus `git update-ref` makes a commit without running
-  commit-msg, and the precheck allows both.
-- Rewriting `cg-pending`, which is outside the protected set, so a bare `commit-gate approve`
-  records the rewritten message; its confirmation dialog shows subjects only, though the
-  terminal prints the full messages.
+  - Wrappers outside the followed set: the precheck follows `timeout`, `env`, `nice`, `nohup`,
+    `caffeinate`, `stdbuf`, `xargs` and `sudo` to the command they run, and no other.
+    `ssh <host> commit-gate install` runs a human-only command on another host; `watch`, `flock`,
+    `parallel`, `script -c`, `find -exec`, `command`, `exec` and `env -S '…'` (a split string
+    isn't parsed) run a command the precheck doesn't see.
+  - Combined short flags: `bash -lc '…'` is not recognized as a `-c` payload.
+  - Whole-`.git` destruction: `rm -rf .git` is not blocked — it destroys history, so it is
+    sabotage rather than a way to sneak a commit past the gate.
+  - A `squash` in an interactive rebase lands a combined message with no commit-msg run: a
+    deliberate interactive rebase.
+  - Replays run no commit-msg (git 2.39.5, 2.47.3, 2.54.0): a rebase's picks under both
+    backends, `rebase --continue`, a clean cherry-pick, and a pull with `pull.rebase` and
+    `rebase.autoStash`, which every host sets. commit-msg runs for a plain commit, a
+    non-fast-forward merge and a `reword`; on 2.54.0 also for `cherry-pick --continue` after a
+    conflict and for a conflicted merge finished with `git commit`.
+  - Indirect global-config writes: `include.path` or `includeIf.<cond>.path` naming a file that
+    sets `core.hooksPath`; `git config --edit`/`-e` with an editor from `GIT_EDITOR`, `EDITOR` or
+    `-c core.editor`.
+  - Writers outside R4's verbs: in-place editors other than `sed -i` (`perl -pi`, `python`),
+    `ln`, `dd of=`, `install` and `touch` (`touch .git/commit-gate/deploy-token` creates an
+    authorization).
+  - Directory destinations: `cp x ~`, `cp -t ~ x` and `mv x /r/.git` write
+    `<dir>/<basename of the source>`, a protected file when the source is named `.gitconfig`,
+    `config` or `hooks/<name>`; only the destination word is checked.
+  - Abbreviated long options, which git and GNU cp accept when unambiguous: `--unset-al`,
+    `--remove-s`, `--typ path`, `--comm c` (the value is read as the key), `cp --target DIR`.
+  - `$XDG_CONFIG_HOME` spelled as a variable (`> $XDG_CONFIG_HOME/git/config`); only `$HOME`
+    and `${HOME}` are resolved.
+  - `GIT_CONFIG_GLOBAL` set in the agent's environment: the file it names is the global config
+    git reads, and the precheck protects only `~/.gitconfig` and `$XDG_CONFIG_HOME/git/config`.
+  - Plumbing: `git commit-tree` plus `git update-ref` makes a commit without running
+    commit-msg, and the precheck allows both.
+  - Rewriting `cg-pending`, which is outside the protected set, so a bare `commit-gate approve`
+    records the rewritten message; its confirmation dialog shows subjects only, though the
+    terminal prints the full messages.
 Closing any of these means expanding the threat model from rationalization to sabotage.
 
 ## Barrier gaps
-- Output a Monitor tool delivers arrives as notifications, which no hook was seen to read, so an
+- [2 med, rated 2026-12-23] Output a Monitor tool delivers arrives as notifications, which no hook was seen to read, so an
   authentication failure in it raises no barrier.
-- A watched file read through a glob or a variable (`cat tasks/*.output`), or by Grep, raises no
+- [2 med, rated 2026-12-23] A watched file read through a glob or a variable (`cat tasks/*.output`), or by Grep, raises no
   barrier: the command's text doesn't hold the file's name, and the postcheck doesn't run on Grep.
-- An ssh failure that lists no publickey method (`Permission denied (password)`) raises no
+- [2 sm, rated 2026-12-23] An ssh failure that lists no publickey method (`Permission denied (password)`) raises no
   barrier, nor does a failure of `git remote update` or `git submodule update`, which aren't
   login commands.
-- A failure printed inside quotes, or after an unpaired apostrophe on its line, raises no barrier.
+- [1 sm, rated 2026-12-23] A failure printed inside quotes, or after an unpaired apostrophe on its line, raises no barrier.
   A quoted failure text after an unpaired apostrophe (`don't grep 'Host key…'`) still raises one.
 
 ## Review gaps
-- Two reviews of one change at once, or a waive while a rerun is under way, keep the result written
+- [1 med, rated 2026-12-23] Two reviews of one change at once, or a waive while a rerun is under way, keep the result written
   last, so a finding or a waiver can be lost; reviewing or waiving again restores it. Not seen.
-- A review that runs out of time kills `claude` but not a process `claude` started.
-- What is added by hand while finishing a merge lands unreviewed, since a merge's change needs no
+- [2 sm, rated 2026-12-23] A review that runs out of time kills `claude` but not a process `claude` started.
+- [2 med, rated 2026-12-23] What is added by hand while finishing a merge lands unreviewed, since a merge's change needs no
   review.
-- A rebase's resolved conflict, like the other replays listed above, lands with no review.
-- A commit that fails after the commit check (signing, a ref another session moved) has already
+- [2 med, rated 2026-12-23] A rebase's resolved conflict, like the other replays listed above, lands with no review.
+- [3 med, rated 2026-12-23] A commit that fails after the commit check (signing, a ref another session moved) has already
   spent its approval and its review or waiver.
-- A change too large for the reviewer is a failed review and needs a waiver.
-- The result of a change that is never committed as reviewed stays in `.git/commit-gate/reviews`;
+- [3 med, rated 2026-12-23] A change too large for the reviewer is a failed review and needs a waiver.
+- [1 sm, rated 2026-12-23] The result of a change that is never committed as reviewed stays in `.git/commit-gate/reviews`;
   no command lists or removes it.
 
 ## Worth investigating
 Alternatives never evaluated against the gate (README, How it differs):
-- Other commit gates and hook managers: none has been compared.
-- Server-side enforcement: a `pre-receive` hook or GitHub branch protection and rulesets,
+- [2 med, rated 2026-12-23] Other commit gates and hook managers: none has been compared.
+- [3 med, rated 2026-12-23] Server-side enforcement: a `pre-receive` hook or GitHub branch protection and rulesets,
   which run where the agent has no access.
-- A separate OS user for the agent, so file permissions keep it out of the gate, the
+- [3 lg, rated 2026-12-23] A separate OS user for the agent, so file permissions keep it out of the gate, the
   global git config and `settings.json`.
-- Claude Code permission rules (`deny` or `ask` on `Bash(git commit:*)` and the like),
+- [3 sm, rated 2026-12-23] Claude Code permission rules (`deny` or `ask` on `Bash(git commit:*)` and the like),
   alongside or in place of parts of the precheck.
 
 ## Precheck gaps
-- Native hooks: the precheck denies a direct write into `.git/hooks` (cp, mv, rm, tee,
+- [2 sm, rated 2026-12-23] Native hooks: the precheck denies a direct write into `.git/hooks` (cp, mv, rm, tee,
   `sed -i`, a redirect, Write, Edit) but not `ln`, nor a script that creates the hook, such
   as a repo's own `install.sh`.
 
 ## Verify empirically (against the running harness)
-- A barrier from a real failed login in an interactive session: raised, enforced and cleared.
-- Whether the postcheck's systemMessage reaches the user in an interactive session; under `claude -p` it wasn't seen.
-- Harness behavior when the PreToolUse command is missing or crashes: does the harness fail
+- [3 sm, rated 2026-12-23] A barrier from a real failed login in an interactive session: raised, enforced and cleared.
+- [3 sm, rated 2026-12-23] Whether the postcheck's systemMessage reaches the user in an interactive session; under `claude -p` it wasn't seen.
+- [5 sm, rated 2026-12-23] Harness behavior when the PreToolUse command is missing or crashes: does the harness fail
   closed? The binary recovers-to-deny, but that only covers the case where it actually runs.
 
 ## Ergonomics
-- `commit-gate approve --plan` extracts only single-line `-m "…"` payloads; multi-line or
+- [1 sm, rated 2026-12-23] `commit-gate approve --plan` extracts only single-line `-m "…"` payloads; multi-line or
   trailer messages need `-F` with the `@@COMMIT-GATE-SEP@@` separator.
-- A command named by a variable (`$S/tool`) is refused even when the same command sets the
+- [3 med, rated 2026-12-23] A command named by a variable (`$S/tool`) is refused even when the same command sets the
   variable to a literal (`S=/path; $S/tool`). Resolve one that is assigned once, to a literal,
   before its use.
 
 ## Harness (not gate code)
-- Pasting `!` commands is unreliable — often needs hand-editing before it runs, and appears
+- [5 med, rated 2026-12-23] Pasting `!` commands is unreliable — often needs hand-editing before it runs, and appears
   to echo only the path component. Root cause not isolated.
 
