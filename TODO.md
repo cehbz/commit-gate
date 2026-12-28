@@ -55,6 +55,9 @@ Closing any of these means expanding the threat model from rationalization to sa
   A quoted failure text after an unpaired apostrophe (`don't grep 'Host key…'`) still raises one.
 
 ## Review gaps
+- [8 med, rated 2026-12-28] Have the review ask, when a change touches an instruction (a rule, skill, command or a message the gate prints), whether another instruction still says otherwise.
+  - Test it first on known contradictions, for what it catches and for false alarms on ordinary KB commits: `~/projects/kb-judge/.plans/2026-12-28-instruction-changes/diagnosis/answers-*.json`, outcome `conflict`, each with the sentence and its KB commit.
+  - Not part of `/proofread` (user decision).
 - [1 med, rated 2026-12-23] Two reviews of one change at once, or a waive while a rerun is under way, keep the result written
   last, so a finding or a waiver can be lost; reviewing or waiving again restores it. Not seen.
 - [2 sm, rated 2026-12-23] A review that runs out of time kills `claude` but not a process `claude` started.
