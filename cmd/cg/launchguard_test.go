@@ -56,7 +56,7 @@ func TestApproveRefusesWhenShellLaunchAlsoRunsInstallSh(t *testing.T) {
 	if code == 0 {
 		t.Fatalf("want non-zero exit, got 0; output=%q", out)
 	}
-	want := "approve refuses to run in a command that also runs ./install.sh — run commit-gate approve on its own"
+	want := "approve refuses to run in a command that also runs ./install.sh — only cd and commit-gate commands may share it"
 	if !strings.Contains(out, want) {
 		t.Fatalf("output must contain %q, got %q", want, out)
 	}
@@ -87,7 +87,7 @@ func TestApprovePushRefusesWhenShellLaunchAlsoRunsRm(t *testing.T) {
 	if code == 0 {
 		t.Fatalf("want non-zero exit, got 0; output=%q", out)
 	}
-	want := "approve-push refuses to run in a command that also runs rm, exit — run commit-gate approve-push on its own"
+	want := "approve-push refuses to run in a command that also runs rm, exit — only cd and commit-gate commands may share it"
 	if !strings.Contains(out, want) {
 		t.Fatalf("output must contain %q, got %q", want, out)
 	}
@@ -108,7 +108,7 @@ func TestDisableRefusesWhenPipedToTee(t *testing.T) {
 	// no state change (checked below).
 	script := bin + " disable | tee /tmp/should-not-run.log"
 	out, _ := runShellC(t, repo, "", script)
-	want := "disable refuses to run in a command that also runs tee — run commit-gate disable on its own"
+	want := "disable refuses to run in a command that also runs tee — only cd and commit-gate commands may share it"
 	if !strings.Contains(out, want) {
 		t.Fatalf("output must contain %q, got %q", want, out)
 	}

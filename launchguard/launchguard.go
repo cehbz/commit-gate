@@ -68,12 +68,12 @@ func decide(cmdName string, argv []string, argvErr error) Result {
 	}
 	bad, parseErr := disallowed(checked)
 	if parseErr {
-		return Result{Reason: fmt.Sprintf(MsgParseErr, cmdName, cmdName)}
+		return Result{Reason: fmt.Sprintf(MsgParseErr, cmdName)}
 	}
 	if len(bad) == 0 {
 		return Result{Allow: true}
 	}
-	return Result{Reason: fmt.Sprintf(MsgDeny, cmdName, strings.Join(dedupe(bad), ", "), cmdName)}
+	return Result{Reason: fmt.Sprintf(MsgDeny, cmdName, strings.Join(dedupe(bad), ", "))}
 }
 
 // scriptFromArgv finds the shell -c script in argv, if any. Its absence

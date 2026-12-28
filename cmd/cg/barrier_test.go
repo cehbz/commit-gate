@@ -278,7 +278,7 @@ func TestClearBarrierRefusesWhenTheShellLaunchAlsoRunsSomethingElse(t *testing.T
 	if code == 0 {
 		t.Fatalf("want non-zero exit, got 0; output=%q", out)
 	}
-	want := "clear-barrier refuses to run in a command that also runs rm, exit — run commit-gate clear-barrier on its own"
+	want := "clear-barrier refuses to run in a command that also runs rm, exit — only cd and commit-gate commands may share it"
 	if !strings.Contains(out, want) {
 		t.Errorf("output must contain %q, got %q", want, out)
 	}

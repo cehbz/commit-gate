@@ -30,7 +30,7 @@ func TestReminderNamesThePerSessionBatchFile(t *testing.T) {
 }
 
 func TestReminderHandsOverTheCommitGateCommands(t *testing.T) {
-	for _, want := range []string{"`! commit-gate approve -F /tmp/cg-batch-<repo>-<sid>`", "commit-gate approve-push"} {
+	for _, want := range []string{"`! commit-gate approve -F /tmp/cg-batch-<repo>-<sid> && commit-gate approve-push`"} {
 		if !strings.Contains(MsgReminder, want) {
 			t.Errorf("reminder should name %q: %q", want, MsgReminder)
 		}

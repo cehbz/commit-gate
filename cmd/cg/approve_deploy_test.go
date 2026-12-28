@@ -66,7 +66,7 @@ func TestApproveDeployRefusesWhenTheShellLaunchAlsoRunsMakeDeploy(t *testing.T) 
 	if code == 0 {
 		t.Fatalf("want non-zero exit, got 0; output=%q", out)
 	}
-	want := "approve-deploy refuses to run in a command that also runs make — run commit-gate approve-deploy on its own"
+	want := "approve-deploy refuses to run in a command that also runs make — only cd and commit-gate commands may share it"
 	if !strings.Contains(out, want) {
 		t.Fatalf("output must contain %q, got %q", want, out)
 	}
