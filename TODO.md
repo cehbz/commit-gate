@@ -80,6 +80,9 @@ Alternatives never evaluated against the gate (README, How it differs):
 - [3 sm, rated 2026-12-23] Claude Code permission rules (`deny` or `ask` on `Bash(git commit:*)` and the like),
   alongside or in place of parts of the precheck.
 
+## Gate missing
+- [5 med, rated 2026-12-30] When the global `core.hooksPath` names a directory that is gone, or a hook's link points to a missing binary, git runs no hook and the commit lands (tested). It should be refused; today only a session's start reports a wrong setting.
+
 ## Precheck gaps
 - [2 sm, rated 2026-12-23] Native hooks: the precheck denies a direct write into `.git/hooks` (cp, mv, rm, tee,
   `sed -i`, a redirect, Write, Edit) but not `ln`, nor a script that creates the hook, such
@@ -97,6 +100,12 @@ Alternatives never evaluated against the gate (README, How it differs):
 - [3 med, rated 2026-12-23] A command named by a variable (`$S/tool`) is refused even when the same command sets the
   variable to a literal (`S=/path; $S/tool`). Resolve one that is assigned once, to a literal,
   before its use.
+
+## OpenCode
+- [3 lg, rated 2026-12-30, blocked: OpenCode has no model chosen for it] Gate OpenCode sessions as Claude Code's are: the same checks before and after each tool call, a stop at a failed login, and approvals only the user can give.
+  - Its design is agreed: a thin OpenCode plugin passes each event to a new `opencode` hook of the gate and applies its answer.
+  - Left: the functions, which are empty; the plugin; refusing a commit made under OpenCode without the plugin; installing and protecting the plugin; and fitting the `DESIGN.md` text to the design document's present form.
+  - The branch `opencode` holds that text, the pending tests and the empty functions (user decision).
 
 ## Harness (not gate code)
 - [5 med, rated 2026-12-23] Pasting `!` commands is unreliable — often needs hand-editing before it runs, and appears
