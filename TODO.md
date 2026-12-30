@@ -43,6 +43,17 @@ deliberate indirection (sabotage), outside the rationalization threat model:
     terminal prints the full messages.
 Closing any of these means expanding the threat model from rationalization to sabotage.
 
+## Goals, in order
+The order is the user's decision.
+- [8 lg, rated 2026-12-30] Keep each session's approvals its own.
+  - An approval covers only that session's commits and push. A push that would carry another session's commits is refused unless that session's push is approved too.
+  - When a session makes a new list of commits, any approval of its own that isn't on it is cancelled before the user is shown the list; an approved message that hasn't changed stays approved. `clear-approvals` then goes.
+  - A commit nobody planned joins the list and doesn't replace it.
+- [5 med, rated 2026-12-30] Let a session stopped by a failed login edit files and talk to the user and its subagents. Running commands and reaching other systems, connectors included, stay refused.
+- [5 med, rated 2026-12-30] Approve all the commits and pushes of work that spans several repos once, together. If one repo is refused the others still land, and the user is told which is left.
+- [3 med, rated 2026-12-30] Gate every repo with no exemption, and put a missing gate back without the user doing anything. `disable` then goes.
+- [3 sm, rated 2026-12-30] Say in plain words, when a waiver is asked for, what the user would be accepting.
+
 ## Barrier gaps
 - [2 med, rated 2026-12-23] Output a Monitor tool delivers arrives as notifications, which no hook was seen to read, so an
   authentication failure in it raises no barrier.
@@ -55,6 +66,7 @@ Closing any of these means expanding the threat model from rationalization to sa
   A quoted failure text after an unpaired apostrophe (`don't grep 'Host key…'`) still raises one.
 
 ## Review gaps
+- [5 sm, rated 2026-12-30] Give the reviewer all of the repo's `DESIGN.md`, not only its Model section, and count a change to any of it as a changed source, since rules outside the Model aren't checked (user decision).
 - [8 med, rated 2026-12-28] Have the review ask, when a change touches an instruction (a rule, skill, command or a message the gate prints), whether another instruction still says otherwise.
   - Test it first on known contradictions, for what it catches and for false alarms on ordinary KB commits: `~/projects/kb-judge/.plans/2026-12-28-instruction-changes/diagnosis/answers-*.json`, outcome `conflict`, each with the sentence and its KB commit.
   - Not part of `/proofread` (user decision).
