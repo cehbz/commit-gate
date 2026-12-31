@@ -1,6 +1,5 @@
 // Package barrier stops a Claude Code session at an authentication failure
-// (DESIGN.md: Login command, Authentication failure, Barrier, Watch,
-// Postcheck, Clear barrier). It recognizes a login command in a shell
+// (DESIGN.md, Stopping at a failed login). It recognizes a login command in a shell
 // command and a failure text in its output, keeps each session's barriers
 // and watches in the gate's state directory, and decides what the postcheck
 // records for one tool result.
@@ -13,8 +12,8 @@ import (
 	"github.com/cehbz/commit-gate/shellscan"
 )
 
-// failureTexts are the gate's failure texts (DESIGN.md, Authentication
-// failure), as ssh, sudo, op and git over HTTPS print them.
+// failureTexts are the gate's failure texts (DESIGN.md, Stopping at a
+// failed login), as ssh, sudo, op and git over HTTPS print them.
 var failureTexts = []string{
 	"Permission denied (publickey",
 	"Permission denied, please try again",

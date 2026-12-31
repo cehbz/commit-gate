@@ -3,7 +3,7 @@ package shellscan
 import "strings"
 
 // wrapper is how one wrapper command reads the words before the command it
-// runs (DESIGN.md, Shell command): its options, their values, its
+// runs (DESIGN.md, Keeping the agent from going around): its options, their values, its
 // assignments and its own operands, all skipped.
 type wrapper struct {
 	shortValue    string          // short options taking a value, attached (-n19) or as the next word (-n 19)

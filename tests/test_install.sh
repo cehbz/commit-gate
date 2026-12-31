@@ -1,6 +1,6 @@
 #!/bin/bash
 # commit-gate install puts an up-to-date build live and wires the host to it
-# at fixed locations under the home directory (DESIGN.md, Install). The
+# at fixed locations under the home directory (docs/operation.md, Install). The
 # stand-in target is a committed, tagged copy of the working tree, which the
 # private global git config of each temporary home names as the public
 # address; the build under test is an ordinary build of that copy.

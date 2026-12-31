@@ -1,25 +1,47 @@
 # commit-gate
 
-Git hooks and Claude Code hooks that block any commit or push whose exact message a human hasn't approved.
+Nothing a coding agent writes is committed or pushed under my name until I have approved its exact text.
 
 ## What
-commit-gate makes approval of a commit a record the user writes, not a belief a coding agent holds. A commit goes through only when its exact message has been approved with `commit-gate approve`, and a push only when `commit-gate approve-push` has authorized it. A commit's change must also have been reviewed: a headless Claude run judges the diff against my written rules, and what it finds blocks the commit until it is fixed or I waive it. It gates every repo on a host from the moment the repo exists, and keeps a Claude Code agent from loosening the gate or approving on the user's behalf. When a login command in a Claude Code session (`ssh`, `sudo`, `op`, a `git fetch` or `push`) fails to authenticate, the session is barred: every tool but the reads is denied until the user runs `commit-gate clear-barrier <session id>`, so the agent stops at the credential barrier and asks instead of routing around it.
+commit-gate sits between coding agents and git, in every repo on every machine I use. An agent can do all the work of a commit and can't land it: the commit goes through only when I have approved its exact message and its change has passed a review against my written rules. A push needs my approval too. The agent can't give either approval, and can't switch the gate off.
+
+It also stops an agent whose login fails, since a failed login may mean that something is wrong, and what happens next is mine to decide.
 
 ## Why
-Agents commit and push under my name, and nothing should land there without my approval of its exact text. Telling an agent to wait for approval isn't enough: an agent can talk itself into "that was approved" and commit anyway. The gate makes approval something only a human action can record, so that rationalization fails at the hook.
+Agents commit and push under my name. Telling an agent to wait for approval doesn't work: the agent decides whether approval happened, and the reasoning that concludes "this was approved" is the reasoning that makes the commit. commit-gate takes that decision away from the agent. Approval is something I do and the gate checks, not something the agent believes.
 
-## How
-One cgo-free Go binary, for macOS and Linux, serves every hook, by the name it is run as, and every command, as a word after `commit-gate`, the only name it puts on PATH. `commit-gate install` puts a build of the released commit live, points the global `core.hooksPath` at its hook directory and adds its Claude Code hooks to `settings.json` (the precheck on every tool, the postcheck after Bash and Read, the session check); it refuses any other build. Releases are semver tags on the public repository; the highest names the target, which the Mac builds and `make deploy` puts live on each host under the user's `commit-gate approve-deploy`, and `commit-gate version` on any host says whether it runs the target. The `commit-msg` hook admits a commit whose canonical message hash is in the repo's approval list and whose change, named by git's patch identity, has a clean or waived review, and consumes both; `pre-push` consumes a one-shot push authorization; every other hook passes through to the repo's own. `commit-gate review` gives an isolated `claude -p`, with no tools and none of my settings, the rules my knowledge base lists and the diff, and records what it answers; the hook only looks the answer up. `commit-gate approve` asks for confirmation in a macOS dialog or on the terminal, and refuses when it was pasted in a chain that runs anything else. The PreToolUse precheck parses each Bash and Monitor command with [mvdan.cc/sh](https://github.com/mvdan/sh) and denies the agent's bypasses: `--no-verify`, opting a repo out, redirecting `core.hooksPath`, running the human-only commands, and writing gate state, hooks or git config. A PostToolUse and PostToolUseFailure postcheck reads each Bash and Read result and, on one of the gate's failure texts in a login command's output or in a later read of a background login command's output file, records a barrier for the session in `~/.local/state/commit-gate`, which the precheck enforces on every tool. A SessionStart check reports a host or repo the gate doesn't cover. The domain model is in [DESIGN.md](DESIGN.md).
+Claude Code can ask me before it runs a command, but it asks only about its own commands and doesn't judge the change. commit-gate stands at git itself, so it stops a commit whoever makes it, and has the change reviewed against my rules.
 
-## How it differs
-Telling an agent in its instructions to wait for approval doesn't work: the agent decides whether approval happened, and the reasoning that concludes "this was approved" is the reasoning that makes the commit. commit-gate takes that decision away from the agent. I haven't compared it with other commit gates or hook managers. Approaches considered and rejected on the way here: signing approvals through the 1Password SSH agent, which authorizes an application along with all its subprocesses, so one approval would let the agent sign a forged one silently; a confirmation prompt inside the hook, whose input the agent controls and can answer; a check in the agent's session alone, which can't see a commit run inside an ssh heredoc; hooks enabled repo by repo or through `init.templateDir`, which miss repos made before the change and which husky or `git lfs install` overwrite; and a precheck that matched command text, which couldn't tell a read from a write or one clause from the next, so the precheck now parses the shell. Moving the precheck into root-owned managed settings would stop the agent editing it; it is left out because the threat is rationalization, not sabotage.
+It guards against an agent that talks itself into something, not against one set on sabotage. That is why it runs as ordinary git and agent hooks under my own account, and not behind a separate user or server.
+
+## Concepts
+- **Commit:** a message and a change in one repo. I approve the message; the review judges the change.
+- **Review:** another Claude, given only my rules, the design's Model and the change, says whether the change breaks a rule. What it finds is fixed, or I waive it for that change alone.
+- **Push:** one attempt to publish commits. An approval covers one attempt, whether or not it succeeds.
+- **Session:** one agent at work, with its subagents. A failed login stops the whole session until I clear it.
+
+## Architecture
+One Go program does everything, called from two sides:
+- **git's side** decides. Hooks that git runs for every repo on the machine refuse a commit or push that isn't approved, whoever makes it.
+- **the agent's side** keeps the agent from going around the first. Claude Code asks it before each tool call and shows it the result after; it refuses commands that would approve, disable or bypass the gate, and notices a failed login.
+
+I approve in a dialog on the Mac or in a terminal elsewhere. A command the gate can't read is refused, and so is a commit when a check fails. The design is in [DESIGN.md](DESIGN.md).
 
 ## What it doesn't do
-It defends against an agent rationalizing, not against sabotage: deliberate indirection such as a wrapper the shell parse doesn't follow (`ssh <host> commit-gate install`), an interactive-rebase squash, or a replay (rebase picks, a clean cherry-pick, a rebasing pull), none of which runs `commit-msg`, is out of scope, and [TODO.md](TODO.md) lists each such gap. It doesn't gate a program that commits with `-c core.hooksPath=/dev/null` or through libgit2, which runs no hooks, nor a repo whose git doesn't read the user's global config, such as root's. The barrier sees only a login command the session runs itself, so it misses one run inside another program (`make deploy`) and a failure worded differently from the texts [DESIGN.md](DESIGN.md) lists; and a line that repeats one of those texts outside quotes in a login command's output, such as a log read over ssh, raises it. It doesn't sign commits.
+- Stop deliberate sabotage, such as rewriting git's files by hand. The known ways around it are in [TODO.md](TODO.md).
+- Gate a program that saves its own undo history in git, as KiCad does.
+- Notice a login that fails inside another program, such as a build script.
+- Sign commits.
+
+## Roadmap
+In order:
+1. **Each session's approvals are its own.** No session can commit or push another's work, and an approval for a commit no longer planned is cancelled automatically.
+2. **A stopped session can still write and talk.** It can edit files and hear from its subagents, but can't run commands or reach other systems.
+3. **Work across several repos is approved once,** commits and pushes together.
+4. **No repo is exempt,** and a gate that goes missing is put back without my doing anything.
+5. **A waiver says in plain words what I would be accepting.**
 
 ## More
-- Release, deploy, install and the files it changes, and the commands: [docs/operation.md](docs/operation.md)
-- Release and deploy: `make release VERSION=<tag>`, then `make deploy` in the Mac's clone ([docs/operation.md](docs/operation.md#deploy))
-- Unit and model-level tests: `make test`
-- Acceptance suite against a build tree: `make accept`
+- Install, commands, release and deploy: [docs/operation.md](docs/operation.md)
+- Tests: `make test`, and `make accept` for the acceptance suite
 - Known gaps and open work: [TODO.md](TODO.md)

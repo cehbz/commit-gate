@@ -4,7 +4,7 @@ import "testing"
 
 // The agent installs only through a deploy: commit-gate approve-deploy and
 // install are human-only, while version, make release and make deploy stay
-// the agent's (DESIGN.md: Precheck, Protected set).
+// the agent's (DESIGN.md, Keeping the agent from going around).
 func TestPrecheckDeniesApproveDeployAndInstallAndLeavesVersionReleaseAndDeployToTheAgent(t *testing.T) {
 	wantDeny(t, "commit-gate approve-deploy", MsgHumanOnly)
 	wantDeny(t, "commit-gate approve-deploy --yes", MsgHumanOnly)

@@ -1,5 +1,5 @@
-// version.go implements `commit-gate version` (DESIGN.md, Version check)
-// and printCheck, its report, which install shares.
+// version.go implements `commit-gate version` (DESIGN.md, Releasing
+// and deploying) and printCheck, its report, which install shares.
 package main
 
 import (

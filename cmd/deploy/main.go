@@ -1,4 +1,4 @@
-// Command deploy puts the target live on hosts (DESIGN.md, Deploy). Run by
+// Command deploy puts the target live on hosts (docs/operation.md, Deploy). Run by
 // make deploy [HOST=<host>] in the Mac's clone, it consumes the clone's
 // deploy authorization, builds the target from a fresh copy of the public
 // repository once for each operating system and architecture among the

@@ -1,4 +1,4 @@
-// Command release makes a release of the gate (DESIGN.md, Release). Run by
+// Command release makes a release of the gate (docs/operation.md, Release). Run by
 // make release VERSION=<tag> in the Mac's clone, it pushes the head to
 // origin's main and a release tag on it in one atomic push, under one push
 // authorization, and tags the clone once that push lands. It refuses,

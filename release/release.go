@@ -1,5 +1,5 @@
 // Package release holds what the version check, release, deploy and install
-// share (DESIGN.md: Build, Release, Target, Version check): a release is a
+// share (DESIGN.md, Releasing and deploying): a release is a
 // vMAJOR.MINOR.PATCH tag on the gate's public repository, the target is the
 // commit the highest one names, and a build is up to date when it is from
 // the target.

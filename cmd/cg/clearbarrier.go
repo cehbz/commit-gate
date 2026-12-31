@@ -1,5 +1,5 @@
-// clearbarrier.go implements `commit-gate clear-barrier` (DESIGN.md, Clear
-// barrier): the user lifts a session's barrier. It is human-only: the
+// clearbarrier.go implements `commit-gate clear-barrier` (DESIGN.md,
+// Stopping at a failed login): the user lifts a session's barrier. It is human-only: the
 // precheck denies it to the agent, and it runs the launch guard and asks
 // for confirmation before it changes anything. The session's watches stay.
 package main

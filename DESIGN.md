@@ -1,43 +1,154 @@
 # commit-gate: design
 
+"I" is the user. *(not yet)* marks what is decided and not built; the README's Roadmap gives the order.
+
+## User scenarios
+
+1. **Approving a commit.** An agent finishes a change and shows me the message. I approve that exact text, once, and the commit goes through.
+   - If the message changes afterwards, the commit is refused and I'm shown it again.
+2. **An agent tries to commit when I haven't approved it.** Nothing is committed, and I'm asked to approve it.
+   - The agent can't approve for me, switch the gate off or go around it.
+3. **A long job.** I approve all its messages together, before it starts or when I get back. Meanwhile the work goes on.
+   - A commit nobody planned needs only its own message approved.
+4. **Reviewing the change.** Before a commit, the change is checked against my written rules, and what it finds is fixed first.
+   - If the reviewer is wrong or can't run, I can let that one change through anyway, told in plain words what I'd be accepting *(plain words: not yet)*.
+5. **Pushing.** I approve one push along with the commits.
+   - If the push fails, the approval is used up and I give another.
+6. **Several repos.** One piece of work changes several repos. I approve all the commits and pushes together, once *(not yet: today I confirm each repo's commits, then its push)*.
+   - If one repo is refused, the others still land and I'm told which is left.
+7. **Several sessions in one repo.** I approve each session's commits separately, and no session can commit or push another's work *(not yet)*.
+   - A push that would carry another session's commits is refused, unless I've approved that session's push too *(not yet)*.
+8. **A plan changes.** When a session makes a new list of commits, any approval that isn't on it is cancelled then, before I'm shown the list. What I've already approved and hasn't changed stays approved *(not yet)*.
+9. **A login fails.** That may mean something is wrong, so the agent stops and tells me what failed, and I decide what happens next.
+   - Until I clear it, the session can read, edit files and talk to me and its subagents, but can't run commands or reach other systems *(not yet: today it can only read)*.
+10. **Every repo is gated,** on every machine, from the moment I create or clone it, without any work from me. No repo is exempt *(not yet: today I can explicitly opt one out)*. A program saving its own undo history isn't covered.
+    - If something takes the gate out of a repo, it is put back without my doing anything *(not yet: today a session started there tells me when a setting bypasses the gate)*.
+11. **The gate itself breaks.** Commits are refused, never let through *(not yet where the gate's files are missing: git then runs no hook, and the commit lands)*.
+
 ## Model
-- **Gate:** the hook directory that each host's global `core.hooksPath` names, so every repo on the host commits and pushes through it from `git init` or clone on. One binary stands behind every hook and command in it. It holds the commit check, the push check and a pass-through hook for every other hook git runs. The agent may change neither the installed gate nor the global setting that names it: a build goes live through a deploy, which only the user's deploy authorization admits. Only the user loosens the gate.
-- **Command:** what the user (or the agent, where allowed) runs: a word after the one command `commit-gate`, the only name the gate puts on PATH. The commands are `approve`, `approve-push`, `approve-deploy`, `clear-approvals`, `clear-barrier`, `status`, `enable`, `disable`, `hook-names`, `canonical`, `version`, `install`, `review` and `waive`. The binary's other names are the hooks git and Claude Code run by name (the hook directory's links, `precheck`, `postcheck`, `sessioncheck`). Any other word after `commit-gate`, a hook's name included, is an unknown command, and under a name that is neither `commit-gate` nor a hook's (a renamed copy, `go run`'s `cg`) the binary runs no command.
-- **Repo state:** how the gate stands in one repo: opted out, enabled, overridden or ungated. Opted out wins. Otherwise the repo is enabled when the `core.hooksPath` git reads there names the gate, from whatever scope; overridden when a repo-local, worktree or command-line value names anything else, an empty value included; and ungated otherwise, which counts as a missing gate. A value set through an include or a matching `includeIf "gitdir:"` reads as git reads it. `commit-gate status` names the state, and for an enabled repo lists its outstanding approvals and whether a push or deploy authorization is live.
-- **Enable and opt-out:** `commit-gate enable` clears a repo's own opt-out and repo-local `core.hooksPath` so the global gate applies. While the global `core.hooksPath` is not the gate it refuses and changes nothing, since clearing would leave the repo less gated; an opt-out or override left in another scope is reported with the command that clears it. `commit-gate disable` opts a repo out and is the user's alone, behind confirmation and the launch guard. The agent may enable a repo and may not opt one out.
-- **Commit message:** the exact text of a commit, compared in canonical form: carriage returns dropped, trailing whitespace stripped from each line, trailing blank lines dropped. Its identity is the SHA-256 of that form; its subject is its first line.
-- **Approval:** the user's assent to one exact commit message in one repo, recorded as the message's identity and subject in the repo's approval list, which the repo's worktrees share. It is single use: the commit it admits consumes it, with any duplicate, and a commit rejected for its review leaves it. Only `commit-gate approve`, run in an enabled repo after confirmation, records one, so the agent's belief that a message was approved admits nothing. `commit-gate clear-approvals` drops every outstanding approval and the push and deploy authorizations.
-- **Approval batch:** the messages one `commit-gate approve` records together. `commit-gate approve -F` reads a file whose messages are separated by lines reading `@@COMMIT-GATE-SEP@@`; `--plan` takes every single-line `git commit -m` message quoted in a plan; bare, it takes the pending message, else standard input. Every message is printed in full before confirmation, and recording any approval voids a live push authorization.
-- **Pending message:** the last message the commit check rejected in a repo, kept so a bare `commit-gate approve` can approve it. There is one per repo, shared by every session working in it, so a later rejection replaces it. An admitted commit clears it, and so does the bare `commit-gate approve` that records it.
-- **Change:** what a commit does to the tree: the difference between two trees, for a commit HEAD's (the empty tree's before the first commit) and the index's that git commits from. It is identified by its content (git's `patch-id --verbatim` of the diff with three lines of context), so the same difference on another parent, as when another session commits first or a checkpoint is rebuilt into a commit, is the same change. An empty change, as a message-only amend's, has no identity and needs no review.
-- **Review:** an isolated headless Claude run judging one change against the user's rules: no hooks, `CLAUDE.md`, skills, plugins, MCP servers or tools (`--safe-mode`, which still reads the login a host keeps in its user settings), in an empty directory, given on standard input its sources and the change's diff with ten lines of context, in which a binary file is named as changed without its content. Its result is clean; findings, each the rule it breaks, quoted, with the file and line, what the line does against it and the fix; or failed, with the reason: no `claude` on PATH, an error or no answer in 90 s, an answer in neither form, or a source missing.
-- **Review sources:** what a review is given besides the diff: the review instructions and the rules, read from the HEAD of the user's rules repository (`~/.claude/knowledge`), so only committed text takes effect, and the Model section of the reviewed repo's `DESIGN.md` as the change leaves it, when there is one. `review.json` in the rules repository names the instructions' file and each rule, a file or the section under one of its headings, for every repo, and under `self` those for the rules repository itself, whose conventions differ. The sources are identified by the hash of their text.
-- **Review record:** per repo, the last result of each change reviewed and not yet committed, with the identity of the sources it was judged by, in the repo's gate state, which its worktrees share. The commit that lands the change removes its result.
-- **Review command:** `commit-gate review`, which anyone may run, the agent included: it reviews the staged change, or with `<base> <tree-ish>` the change between two trees, and records and prints the result with the change's identity. A change with a clean or a waived result is not reviewed again; one with findings is reviewed again only when its sources have changed since, as when the finding is settled by correcting the rule or the Model, so a rerun can't lose a finding; a failed review is run again. Exit status: 0 clean, waived or nothing to review, 3 findings, 4 failed. An opted-out repo needs no review.
-- **Waiver:** the user's leave to commit one change despite the result it has: `commit-gate waive <change>` shows the findings or the failure and, after confirmation, marks that result waived. It covers only what the user was shown, since a waived change is not reviewed again. It refuses a change with no result or a clean one.
-- **Commit check:** the `commit-msg` hook. It runs the repo's own `commit-msg` hook first and fails when that fails, and admits any commit of an opted-out repo. Otherwise it asks two things: whether an approval for the message exists or the message equals HEAD's, as an amend's does; and whether the change is reviewed, its result clean or waived, or needs no review, being empty or a merge's. It admits the commit only when both hold, and only then consumes the approval, removes the change's result and clears the pending message, so a rejection for one spends nothing of the other. It runs no review itself. A rejection gives every reason that holds, each under a fixed first line: `commit message not approved`, with the message's subject and identity; `change not reviewed`, with the `commit-gate review <base> <tree>` that reviews exactly what git was about to commit; `review found breaches`, with the findings, the waive command and the review command; `review failed`, with the reason, the waive command and the review command. A message that isn't approved is recorded as pending.
-- **Push authorization:** leave for one push from one repo, granted by the user's `commit-gate approve-push` in an enabled repo after confirmation. The push check (`pre-push`) runs the repo's own `pre-push` hook first, then admits a push when the repo is opted out or an authorization exists, consuming it whether or not the remote then accepts the push. A new approval voids it, since a push authorization can't predate the content it pushes.
-- **Pass-through hook:** every hook git runs other than `commit-msg` and `pre-push`. It runs the repo's own hook of that name from the repo's native hooks directory, passing its arguments, input and exit status through, so the gate silences no repo hook; the commit and push checks chain to the repo's own hook the same way. A repo hook with no `#!` line runs under `/bin/sh`, as git runs it, and one killed by a signal fails with 128 plus the signal.
-- **Confirmation:** the human step behind `commit-gate approve`, `approve-push`, `approve-deploy`, `clear-barrier`, `waive` and `disable`: a macOS dialog, which works where no terminal is attached, else a prompt on `/dev/tty`, else the command aborts. Nothing skips it.
-- **Launch guard:** the check `commit-gate approve`, `approve-push`, `approve-deploy`, `clear-barrier`, `waive` and `disable` make of the shell command that launched them, read from the parent process's arguments and from inside Claude Code's `eval '…'` wrapper. It refuses, naming the offender, when that command runs anything besides `cd` and `commit-gate` or computes a command name or argument. An interactive shell passes, an unreadable parent passes with a note, and an unparseable command is refused. It guards against a blind paste of an agent-composed chain, not against an adversary.
-- **Precheck:** Claude Code's PreToolUse hook for every tool. It decides each call as deny, allow with a reminder, or silent. A call of a session with a barrier is denied, whatever its tool, unless it is a read (Read, Grep, Glob), naming the barrier's failure and the command that clears it. Otherwise it judges the shell commands of Bash and Monitor alike, each invocation in one rather than its text, and the file-editing tools, and is silent for every other tool, whatever the shape of that tool's input. It denies `--no-verify` on a commit or push; a write of the opt-out key; a write of `core.hooksPath` other than one naming the gate, through `git -c`, `GIT_CONFIG_*` or removing or renaming the `core` section included; running `commit-gate approve`, `approve-push`, `approve-deploy`, `clear-barrier`, `waive`, `disable` or `install`, with `commit-gate` named on PATH or by its path, so the agent installs only through a deploy; a command name or `commit-gate` command word it can't resolve (`commit-gate "$c"`); a write into the protected set; and a command it can't parse. An internal failure denies, as does an input of one of the tools it judges that it can't read. A commit or push in an enabled repo that nothing denies is allowed with a reminder of the approval workflow. Its threat model is rationalization, not sabotage: the evasions it leaves open, among them a wrapper the shell command doesn't follow, such as `ssh <host> commit-gate install`, are listed in `TODO.md`.
-- **Protected set:** what the agent may not write: the gate's install directory, the gate's state directory (`~/.local/state/commit-gate`), a repo's `.git/config`, native hooks and gate state, the user's global git config files (`~/.gitconfig`, `$XDG_CONFIG_HOME/git/config`), and, for the file tools, Claude Code's `settings.json`. The install directory, the global git config and `settings.json` are written by deploy and install, under the user's deploy authorization; the agent may run a deploy, which refuses without one. In a shell command a write is a redirect or a write verb (`rm`, `mv`, `cp`, `tee`, `truncate`, `sed -i`): `cp` is checked at its destination only, so copying out of a protected file is allowed, and `mv` at every operand. The gate's source repo is not protected.
-- **Shell command:** a Bash command as the precheck and the launch guard read it: parsed as bash into invocations across every statement, pipeline, subshell and block, recursing into the literal payload of `bash`, `sh` or `zsh -c` up to four levels deep, and following the command a wrapper runs (`timeout`, `env`, `nice`, `nohup`, `caffeinate`, `stdbuf`, `xargs`, `sudo`), its options, their values, its assignments and its own operands (`timeout`'s duration) skipped, so the wrapped invocation is judged as if run directly. Each word is literal, literal under `$HOME`, or unresolvable; string and heredoc contents are data and are never matched.
-- **Session check:** Claude Code's SessionStart hook. It changes nothing. It tells the user and the model when the host's global `core.hooksPath` is missing or names something other than the gate, with the command that fixes it (naming the included file when an include sets the value), and when the session's repo is overridden, with the step that gates it. Otherwise it is silent.
-- **Login command:** an invocation, anywhere in a shell command, of a program that authenticates to something: `ssh`, `scp`, `sftp`, `rsync`, `mosh`, `ssh-add`, `op`, `sudo`, and `git` with a network subcommand (`fetch`, `pull`, `push`, `clone`, `ls-remote`). A program that runs one of these itself (a `go run` that calls `op`, `make deploy`) is not a login command.
-- **Authentication failure:** a line of a login command's output holding one of the gate's failure texts: `Permission denied (publickey`, `Permission denied, please try again`, `Too many authentication failures`, `sign_and_send_pubkey: signing failed`, `Host key verification failed`, `sudo: a password is required`, `sudo: a terminal is required`, op's `authorization timeout`, `account is not signed in` and `not currently signed in`, and git over HTTPS's `could not read Username` and `Authentication failed`. A text inside quotes, after a double quote, single quote or backtick left open earlier on its line, is quoted by what was printed, as in source code or a document, and isn't one.
-- **Barrier:** what a Claude Code session hits when a login command's output shows an authentication failure. It belongs to the session, identified by Claude Code's session id, which the session's subagents share, and records the failure line, the command that printed it and when; a later failure in the session replaces them. While a session has a barrier the precheck denies its calls; only `commit-gate clear-barrier` lifts it, and nothing expires it. Barriers live in the gate's state directory; a missing directory means no barrier.
-- **Watch:** a login command's background output file, recorded with the session and the command when the command's result names that file, however the command got to the background: started there, or moved there at the harness's timeout, to deliver a message or by the user. A later read of the file, by Read or by a shell command whose text holds its name, whatever path or variable leads to it, counts as that command's output: Claude Code gives each output file its own name. Watches live beside the session's barriers.
-- **Postcheck:** Claude Code's PostToolUse and PostToolUseFailure hook for Bash and Read. It records a watch when a login command's result names a background output file, and on an authentication failure in a login command's result or a watched file's read records a barrier for the session, tells the model to stop and give the user the failure and the recorded way through it, and tells the user the barrier and the command that clears it. It writes nothing but watches and barriers. An input it can't read is reported to the user, not passed silently.
-- **Clear barrier:** `commit-gate clear-barrier <session id>`, the user's alone, after confirmation: it lifts the named session's barrier, one whose record can't be read included, and leaves its watches. It refuses a word that is not a session id.
-- **Build:** the gate's binary as built from its source. It records the commit it was built from and whether the source had uncommitted changes, readable from the file without running it, and `commit-gate version` reports both. A build from changed source, or one that records no commit, is from no commit.
-- **Release:** a version tag (`vMAJOR.MINOR.PATCH`) on a commit of the gate's public repository. When the user says to install or deploy and the Mac's clone has commits since the target, the agent proposes the version from those changes, by semver (a breaking change to a command or the install raises MAJOR, a new behavior MINOR, a fix PATCH), and `make release VERSION=<tag>` in the clone makes it; with no new commits the deploy uses the target as it is. Release refuses, changing nothing, when the clone has uncommitted changes, when the clone's current branch is not `main`, when the remote has commits the head lacks, when the head is the target's commit, when the tree still holds pending model-level tests, or when `<tag>` is not above every release tag; otherwise it pushes the head and a tag on it in one atomic push, under one push authorization, which is the user's approval of the proposed version, and makes no tag in the clone until that push lands. The agent runs it before the user authorizes the push, as it commits before the user approves: its refusals come first, and the gate's rejection of its push is the ask.
-- **Target:** the commit the highest release tag names, read with git (`git ls-remote`) over the repository's public address, which every host can read without credentials. Every host's build is measured against it. Only the target goes live, and only under the user's deploy authorization.
-- **Deploy authorization:** leave for one deploy run, granted by the user's `commit-gate approve-deploy` in the Mac's clone after confirmation, behind the launch guard. A deploy consumes it whether or not every host then succeeds. A new approval leaves it, since a deploy puts only the released target live. The agent runs a deploy before the user authorizes it, as it pushes before the user authorizes the push: the refusal is the ask.
-- **Deploy:** how a build reaches a host: `make deploy HOST=<host>` in the Mac's clone of the repository, or `make deploy` for every host on its host list, a config file in the clone that git ignores, since the repository is public and names no host: one host per line, a line starting with `#` a comment and a blank line skipped. A host's name is its short host name, except the Mac's, which is `mac`. For each host it builds the target from a fresh copy of the public repository, writing the build outside that copy, for the host's operating system and architecture; it delivers the build to `staging/` in the host's install directory and runs the delivered build's `install`. Only the Mac builds the gate; no host other than the Mac keeps a clone of its repository. Deploy refuses, changing nothing, unless a deploy authorization is live in the clone, and its refusal names `commit-gate approve-deploy`. With no host named and no host on the host list it refuses, and the deploy authorization stays live. It needs nothing from the installed build, so it works on a host with no build or an old one.
-- **Install:** `commit-gate install`, a command of the build that puts it live and wires the host to it: the install directory (`~/.local/libexec/commit-gate`), the `commit-gate` link on PATH (`~/.local/bin`), the global `core.hooksPath` (left as it is when it names another directory, and reported) and Claude Code's hooks (`~/.claude/settings.json`): the precheck on every tool, the postcheck on Bash and Read after success and failure, and the session check. The locations are fixed under the home directory, never taken from where the running build sits. It refuses, changing nothing, unless the build is up to date. The build goes live whole, by replacing the live binary in one step, so the host runs the old build or the new one and never part of one.
-- **Version check:** a build is up to date when it is from the target, and out of date otherwise; the host's state is its installed build's, out of date when there is no installed build or it can't report its version. When the target can't be read, or no release exists, the state is unknown. `commit-gate version` prints the build, the target's tag and commit, the state and, when the build is out of date, the fix: `commit-gate approve-deploy`, then `make deploy HOST=<host>`, both in the Mac's clone. It exits non-zero unless the build is up to date. The KB's install script runs it and fails with it, and when there is no installed build, or the build doesn't know `version`, prints the same fix itself; the monitor's out-of-date mail carries it too. The monitor reads the version from the installed file.
-- **Machine committer:** a program that commits on its own. It passes `-c core.hooksPath=/dev/null` on each git command, a form the precheck denies to the agent.
+
+```
+                +-----------+
+                |  Session  |
+                +-----------+
+            0..1 |         | 0..1
+           plans |         | asks for
+               * |         | *
++--------+ 0..1 1 +--------+ *    0..1 +------+
+| Review |--------| Commit |-----------| Push |
++--------+ judges +--------+  carries  +------+
+```
+
+A commit or push without a session is one I make in a terminal, and it needs approval too.
+
+| Object | Attributes | Behaviors |
+|---|---|---|
+| **Commit** | repo; message; change, which may not exist yet when the message is approved; state: planned, approved, landed, cancelled | `Commit.Approve()`, `Commit.Reword(message)`, `Commit.Land()`, `Commit.Cancel()` |
+| **Review** | the change it judged; outcome: clean, findings, failed; waived | `Review.Run()`, `Review.Waive()` |
+| **Push** | repo; state: planned, approved, used | `Push.Approve()`, `Push.Send()` |
+| **Session** | its list of commits and pushes; the failed login that stopped it | `Session.Plan(commits)`, `Session.Ask()`, `Session.May(action)`, `Session.Stop(failedLogin)`, `Session.Clear()` |
+
+- A commit lands only if I approved its exact message and its change has a clean or waived review. The few that need neither are under Landing a commit.
+- Only I approve, waive or clear a stopped session.
+- An approval is good for one commit in one repo, or one attempt to push from it.
+- A review or waiver holds only for the change it was made on. Running it again can't make a finding go away.
+- An approval belongs to one session *(not yet: today to the repo, for any session)*. `Commit.Cancel()` and `Session.Plan()` come with it.
+
+## How it works
+One Go program does everything. Its name on PATH is `commit-gate`, and git and Claude Code run it under their hooks' names:
+
+| Hook | Run by | Does |
+|---|---|---|
+| `commit-msg` | git, on each commit | lands or refuses the commit |
+| `pre-push` | git, on each push | sends or refuses the push |
+| every other git hook | git | runs the repo's own hook of that name, from its `.git/hooks`, and nothing else |
+| precheck | Claude Code, before each tool call | refuses what would go around the gate, and everything but reads in a stopped session |
+| postcheck | Claude Code, after Bash and Read | notices a failed login |
+| session check | Claude Code, at session start | tells me and the agent, with the fix, when the machine's global setting or the repo's own bypasses the gate; changes nothing |
+
+The commands, the files the gate installs and where, release and deploy are in [docs/operation.md](docs/operation.md).
+
+### Approving (scenarios 1, 3, 8)
+- **What is approved** is a message in one repo, shared by its worktrees. The gate keeps its subject and the SHA-256 of its text. Carriage returns, trailing spaces and trailing blank lines don't count. The repo has to be enabled (Every repo gated, below).
+- **Several at once:** `approve` takes a file of messages, or the one-line `git commit -m` messages in a plan. Given neither, it takes the repo's pending message, or standard input when there is none.
+- **The pending message** is the last one refused in the repo for lack of approval, whichever session wrote it. It is cleared when it is approved this way or when any commit lands.
+- **Confirming:** every message is printed in full, then I confirm in a macOS dialog or on the terminal. With neither available the command aborts. Nothing skips this. It covers `approve`, `approve-push`, `approve-deploy`, `waive`, `clear-barrier` and `disable`.
+- **Blind pastes:** those same commands look at the shell command that launched them, and refuse if it runs anything besides `cd` and `commit-gate`, computes a name or argument, or can't be parsed. An interactive shell passes; a launching process that can't be read passes with a note.
+- **Taking approvals back:** `clear-approvals` drops all of a repo's approvals, its push and deploy approvals included, until cancelling is automatic.
+
+### Reviewing (scenario 4)
+- **The change** is the difference between HEAD's files and the staged ones, identified by its content (`git patch-id --verbatim`, three lines of context). The same change on a different parent keeps its review.
+- **The reviewer** is a headless Claude with no tools, hooks, plugins or settings of mine beyond the login, run in an empty directory. It gets the review instructions, my rules, the repo's Model as the change leaves it, and the diff with ten lines of context; a binary file is only named. Instructions and rules come from the last commit of my rules repository, so an uncommitted edit has no effect. That repository's own commits have their own rules.
+- **The result** is clean; findings, each quoting the rule, the file and line, the breach and the fix; or failed: no `claude`, an error, no answer in 90 s, an unreadable answer or a missing source.
+- **Reviewing again:** a clean or waived change isn't reviewed again. A change with findings is reviewed again only once the instructions, rules or Model have changed. A failed review can be run again at any time.
+- **Waiving** shows me the findings or the failure first. It refuses a change that is clean or has no result.
+- **Kept until** the commit lands. Anyone may run a review, the agent included.
+
+### Landing a commit (scenarios 1, 2, 4)
+- The repo's own `commit-msg` hook runs first, and its failure stops the commit.
+- Then two questions: is the message approved, and is the change's review clean or waived? Both must hold. A refusal uses up nothing; a commit that lands uses the approval, and any duplicate of it, and the review.
+- A message equal to the last commit's needs no approval, so that a commit can be amended. An empty change or a merge needs no review. An opted-out repo needs neither.
+- A refusal gives every reason, each with the command that settles it: `commit message not approved`, `change not reviewed`, `review found breaches`, `review failed`. The commit check never runs a review itself.
+
+### Pushing (scenarios 5–7)
+- The repo's own `pre-push` hook runs first. Then the push goes if one is approved, and uses the approval whether or not the remote accepts it.
+- Approving a commit cancels a push already approved in that repo, since that approval can't cover commits that came after it. So one session's approval can cancel another's push.
+
+### Keeping the agent from going around (scenario 2)
+The gate guards against an agent that talks itself into something, not against sabotage. A way around it that takes deliberate indirection isn't a bug; the known ones are in [TODO.md](TODO.md).
+
+The precheck parses each Bash and Monitor command and checks file edits. In an enabled repo, a commit or push it lets through comes with a reminder of the workflow. It refuses:
+- `--no-verify` on a commit or push;
+- running `approve`, `approve-push`, `approve-deploy`, `waive`, `clear-barrier`, `disable` or `install`, by name or by path;
+- opting a repo out, or pointing `core.hooksPath` anywhere but at the gate, including through `git -c`, `GIT_CONFIG_*`, or removing or renaming the `core` section;
+- writing the gate's own files and state, a repo's `.git/config`, hooks or gate state, or the global git config; and, with the file tools, Claude Code's `settings.json`;
+- a command it can't parse, or whose name, or whose word after `commit-gate`, it can't read, such as one held in a variable, since it could be a commit or an approval.
+
+How it reads a command, which the blind-paste check and the postcheck share:
+- It follows every statement, pipeline and subshell, `bash`, `sh` or `zsh -c` up to four deep, and what `timeout`, `env`, `nice`, `nohup`, `caffeinate`, `stdbuf`, `xargs` and `sudo` run.
+- Strings and heredocs are data and never matched. The only variable it resolves is `$HOME`, in a path being written.
+- A write is a redirect, `rm`, `mv`, `cp`, `tee`, `truncate` or `sed -i`. Copying out of a protected file is allowed; moving one isn't.
+
+The gate's files change only through a deploy, which the agent may run and which needs my approval. The gate's source isn't protected.
+
+### Stopping at a failed login (scenario 9)
+- **A login command** is `ssh`, `scp`, `sftp`, `rsync`, `mosh`, `ssh-add`, `op`, `sudo`, or git's `fetch`, `pull`, `push`, `clone` or `ls-remote`, anywhere in a command. One run inside another program, such as `make deploy`, isn't seen.
+- **It failed** when a line of its output holds one of these, with no quote mark, apostrophe or backtick left open before it on the line:
+  - ssh: `Permission denied (publickey`, `Permission denied, please try again`, `Too many authentication failures`, `sign_and_send_pubkey: signing failed`, `Host key verification failed`
+  - sudo: `sudo: a password is required`, `sudo: a terminal is required`
+  - op: `authorization timeout`, `account is not signed in`, `not currently signed in`
+  - git over HTTPS: `could not read Username`, `Authentication failed`
+- **In the background:** the postcheck remembers the output file of a login command that runs in the background, however it got there, and treats a later read of it as that command's output. It knows the file by its name, whatever path leads to it, in Read or in a shell command.
+- **The stop** covers the session and its subagents, and leaves them only Read, Grep and Glob. It keeps the failure line, the command and the time; a later failure replaces them. The agent is told to stop and pass the failure on, and I'm told the command that clears it. It never expires. The commands and code call it a `barrier`; that name goes *(not yet)*.
+- **Clearing it** lifts the stop even if its record is damaged. The background output files stay remembered.
+
+### Every repo gated (scenario 10)
+- Each machine's global `core.hooksPath` names the gate, so a repo is gated from `git init` or clone on.
+- A repo is in one of four states, read as git reads its settings, included files too:
+  - **opted out**, by `disable`, which wins over the rest;
+  - **enabled**, when the `core.hooksPath` git reads there names the gate;
+  - **overridden**, when the repo's, a worktree's or a command line's own `core.hooksPath` names anything else, or is empty;
+  - **ungated**, when no setting names the gate.
+- `enable`, which the agent may run, clears a repo's opt-out and override. It changes nothing when the global setting isn't the gate, and reports a setting it can't clear, with the command that does. `disable` opts a repo out, and only I can run it.
+- An opted-out repo's commits and pushes go through.
+- A program that commits on its own passes `-c core.hooksPath=/dev/null` each time, which the agent may not.
+
+### When the gate breaks (scenario 11)
+- **It fails:** the precheck refuses the call, as it does a call it should judge and can't read. The postcheck tells me about input it can't read. A damaged program refuses the commit, since git stops when a hook fails.
+- **It is missing:** git runs no hook and the commit lands. What Claude Code does when the precheck is missing is untested ([TODO.md](TODO.md)).
+- **A repo's own hook fails** as it would under git: one with no `#!` line runs under `/bin/sh`, and one killed by a signal fails with 128 plus the signal.
+
+### Releasing and deploying
+A machine runs only released builds. The highest version tag on the public repository names the commit every machine should run; the Mac builds it and delivers it, each deploy needing my approval. A new build replaces the old in one step, so a machine never runs part of one. A build records the commit it came from and whether its source had uncommitted changes; `version` compares that with the release, and says it doesn't know when it can't read the release. My knowledge base's install script fails when `version` does. The steps, and what each refuses, are in [docs/operation.md](docs/operation.md#release).
+
+## Design choices
+- **Hooks for the whole machine, not repo by repo.** Hooks set in each repo, or through `init.templateDir`, miss repos made before the change, and husky and `git lfs install` overwrite them.
+- **Approval happens outside the hook.** The agent controls the input of a prompt inside a hook and can answer it.
+- **git's side decides, not the agent's side.** A check in the agent's session alone can't see a commit made inside an ssh heredoc.
+- **No signing through the 1Password SSH agent.** It authorizes an application with all its subprocesses, so one approval would let the agent sign a forged one unseen.
+- **Commands are parsed, not matched as text.** Matching couldn't tell a read from a write, or one clause from the next.
+- **The agent's side isn't in root-owned settings.** That would stop the agent editing it, which only matters against sabotage.
+- **A failed login stops the whole session, not only its login commands.** Agents have gone around a failed login by copying commits another way, using a connector to the same service, and running a script that logs in. A block on login commands alone would miss the last two.
 
 ## Tests
 - Pending mark: `pending(t)`, defined in `pending_test.go` in each package with model-level tests (`barrier`, `cmd/cg`, `confirm`, `gatestate`, `harness`, `launchguard`, `policy`, `review`, `shellscan`), called first in a model-level test, skips it until its task removes the call; in the acceptance scripts, `pending` from `tests/pending.sh`, sourced by the script and put before the function that holds a case, does the same. `RUN_PENDING=1` in the environment runs pending tests.

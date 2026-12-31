@@ -1,6 +1,6 @@
 #!/bin/bash
 # make release VERSION=<tag> in a clone pushes the head and a release tag on
-# it in one push, or refuses and changes nothing (DESIGN.md, Release). Each
+# it in one push, or refuses and changes nothing (docs/operation.md, Release). Each
 # case runs make release in a scratch clone, holding the working tree without
 # its model-level tests, against a scratch remote that the private global git
 # config also names as the public address.

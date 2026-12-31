@@ -1,4 +1,4 @@
-// install.go implements `commit-gate install` (DESIGN.md, Install): it puts
+// install.go implements `commit-gate install` (docs/operation.md, Install): it puts
 // the running build live and wires the host to it, at fixed locations under
 // the home directory, and refuses, changing nothing, unless the build is up
 // to date.

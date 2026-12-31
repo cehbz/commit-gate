@@ -3,7 +3,7 @@ package release
 import "path/filepath"
 
 // Layout is where a build goes live on a host and how the host is wired to
-// it, fixed under the home directory Home (DESIGN.md, Install). The zero
+// it, fixed under the home directory Home (docs/operation.md, Install). The zero
 // Layout's paths are relative to the home directory, as ssh and scp read
 // them.
 type Layout struct{ Home string }

@@ -1,7 +1,7 @@
 #!/bin/bash
 # make deploy in a clone builds the target from a fresh copy of the public
 # repository and puts it live on a host, under one deploy authorization
-# (DESIGN.md, Deploy, Deploy authorization). A real host can't be reached from
+# (docs/operation.md, Deploy). A real host can't be reached from
 # a test: a case deploys to the Mac, host mac, whose install directory is
 # under a temporary home, with a scratch repository as the public address;
 # any other host is a second temporary home, reached through stub ssh and scp

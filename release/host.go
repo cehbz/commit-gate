@@ -7,7 +7,7 @@ import (
 )
 
 // Mac is the Mac's name as a deploy host. Every other host's name is its
-// short host name (DESIGN.md, Deploy).
+// short host name (docs/operation.md, Deploy).
 const Mac = "mac"
 
 // ThisHost is this host's name as a deploy host.

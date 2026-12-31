@@ -17,7 +17,7 @@ scratch_tree() {
 }
 
 # scratch_commit <repo> <subject>: commit everything in repo as a machine
-# committer, past the gate (DESIGN.md, Machine committer).
+# committer, past the gate (DESIGN.md, Every repo gated).
 scratch_commit() {
   git -C "$1" add -A
   git -C "$1" -c core.hooksPath=/dev/null -c user.email=t@example.com -c user.name=Test commit -q -m "$2"

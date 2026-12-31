@@ -1,7 +1,7 @@
 // Package review judges one change against the user's rules with a headless
 // Claude run that sees nothing but the rules and the change, and keeps each
-// change's result until the commit that lands it (DESIGN.md, Change to
-// Waiver).
+// change's result until the commit that lands it (DESIGN.md,
+// Reviewing).
 package review
 
 import (

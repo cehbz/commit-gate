@@ -1,5 +1,5 @@
 // review.go implements `commit-gate review` and `commit-gate waive` (DESIGN.md,
-// Review command and Waiver), and the commit check's half that asks whether
+// Reviewing), and the commit check's half that asks whether
 // the change git is about to commit has been reviewed.
 package main
 

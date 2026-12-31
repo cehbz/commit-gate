@@ -24,11 +24,11 @@ accept: build
 clean:
 	rm -rf $(BUILD) build-accept
 
-# make release VERSION=<tag> (DESIGN.md, Release).
+# make release VERSION=<tag> (docs/operation.md, Release).
 release:
 	@go run ./cmd/release "$(VERSION)"
 
-# make deploy [HOST=<host>] (DESIGN.md, Deploy): without HOST, every host in
+# make deploy [HOST=<host>] (docs/operation.md, Deploy): without HOST, every host in
 # deploy.hosts. The deploy authorization is checked before Go runs, since the
 # go command writes under the home directory and a refused deploy changes
 # nothing; cmd/deploy consumes it.

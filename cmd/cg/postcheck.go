@@ -1,5 +1,5 @@
-// postcheck.go implements the postcheck (DESIGN.md, Postcheck), Claude
-// Code's PostToolUse and PostToolUseFailure hook for Bash and Read: it
+// postcheck.go implements the postcheck (DESIGN.md, Stopping at a
+// failed login), Claude Code's PostToolUse and PostToolUseFailure hook for Bash and Read: it
 // hands each result to barrier.Postcheck and passes on what that says. It
 // always exits 0; what it can't check it reports to the user.
 package main

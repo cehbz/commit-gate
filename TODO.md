@@ -55,6 +55,7 @@ The order is the user's decision.
 - [3 sm, rated 2026-12-30] Say in plain words, when a waiver is asked for, what the user would be accepting.
 
 ## Barrier gaps
+- [2 sm, rated 2026-12-30] Rename the barrier to a stop everywhere, `clear-barrier`, the package and the stored files included, since `DESIGN.md` calls it that and one thing keeps one name.
 - [2 med, rated 2026-12-23] Output a Monitor tool delivers arrives as notifications, which no hook was seen to read, so an
   authentication failure in it raises no barrier.
 - [2 med, rated 2026-12-23] A watched file read through a glob or a variable (`cat tasks/*.output`), or by Grep, raises no
@@ -83,7 +84,7 @@ The order is the user's decision.
   no command lists or removes it.
 
 ## Worth investigating
-Alternatives never evaluated against the gate (README, How it differs):
+Alternatives never evaluated against the gate:
 - [2 med, rated 2026-12-23] Other commit gates and hook managers: none has been compared.
 - [3 med, rated 2026-12-23] Server-side enforcement: a `pre-receive` hook or GitHub branch protection and rulesets,
   which run where the agent has no access.
