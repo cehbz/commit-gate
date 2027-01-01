@@ -67,6 +67,7 @@ The order is the user's decision.
   A quoted failure text after an unpaired apostrophe (`don't grep 'Host key…'`) still raises one.
 
 ## Review gaps
+- [5 med, rated 2027-01-01] I want a review finding to stand until its code is fixed or I waive it, since an edit to another file in the same commit can make it go away.
 - [5 sm, rated 2026-12-30] Give the reviewer all of the repo's `DESIGN.md`, not only its Model section, and count a change to any of it as a changed source, since rules outside the Model aren't checked (user decision).
 - [8 med, rated 2026-12-28] Have the review ask, when a change touches an instruction (a rule, skill, command or a message the gate prints), whether another instruction still says otherwise.
   - Test it first on known contradictions, for what it catches and for false alarms on ordinary KB commits: `~/projects/kb-judge/.plans/2026-12-28-instruction-changes/diagnosis/answers-*.json`, outcome `conflict`, each with the sentence and its KB commit.
