@@ -94,6 +94,11 @@ Alternatives never evaluated against the gate:
 - [3 sm, rated 2026-12-23] Claude Code permission rules (`deny` or `ask` on `Bash(git commit:*)` and the like),
   alongside or in place of parts of the precheck.
 
+## Commits at the same time
+- [8 med, rated 2027-01-02] When two sessions commit to one repo at once, each commit keeps its own approved message, so the log can be trusted.
+  - Seen once, in the KB: one session's files landed under another session's message, and both messages were approved.
+  - Leading explanation, not reproduced: git keeps the message in one file per repo, `.git/COMMIT_EDITMSG`, and reads it again after commit-msg has run, by when the other session's commit had written its own there. Reproduce it first.
+
 ## Gate missing
 - [5 med, rated 2026-12-30] When the global `core.hooksPath` names a directory that is gone, or a hook's link points to a missing binary, git runs no hook and the commit lands (tested). It should be refused; today only a session's start reports a wrong setting.
 
