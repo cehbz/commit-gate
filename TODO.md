@@ -74,6 +74,10 @@ The order is the user's decision.
   - Not part of `/proofread` (user decision).
 - [1 med, rated 2026-12-23] Two reviews of one change at once, or a waive while a rerun is under way, keep the result written
   last, so a finding or a waiver can be lost; reviewing or waiving again restores it. Not seen.
+- [1 sm, rated 2027-01-02] A renamed, mode-changed or empty file that follows a binary file in a change has no part in the
+  change's identity, since `git patch-id` leaves out the name of an entry with no content lines (`review/change.go`,
+  `Identity`). Two changes that differ only there share an identity, so a review of one counts for the other; file content
+  is never affected. Seen with two differently named empty files beside one binary.
 - [2 sm, rated 2026-12-23] A review that runs out of time kills `claude` but not a process `claude` started.
 - [2 med, rated 2026-12-23] What is added by hand while finishing a merge lands unreviewed, since a merge's change needs no
   review.
